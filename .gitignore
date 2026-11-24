@@ -24,3 +24,6 @@ vite.config.ts.timestamp-*
 # Playwright
 test-results
 
+
+# The PDF catalogs are made by every build (npm run catalog) from the works and their photos
+/static/*.pdf

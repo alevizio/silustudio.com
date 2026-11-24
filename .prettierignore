@@ -7,3 +7,6 @@ bun.lockb
 
 # Miscellaneous
 /static/
+
+# Written by the sheet's "Publicar" tab (tools/sheet-publisher) as plain JSON, so both writers agree
+src/lib/content/works.sheet.ts

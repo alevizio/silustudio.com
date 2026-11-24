@@ -9,7 +9,8 @@ import WorksWall from './works-wall.svelte';
 const bySlug = (slug: string): Work[] => WORKS.filter((work) => work.slug === slug);
 
 const guijarro = bySlug('guijarro');
-const untitled = bySlug('obra-41');
+// An untitled work, written out so the test keeps it after the artists give obra-41 a title.
+const untitled: Work[] = [{ slug: 'obra-41', ref: 41 }];
 /** A catalog work that only has the small catalog photos. */
 const listed = bySlug('duna-banada-en-peltre');
 

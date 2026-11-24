@@ -1,6 +1,8 @@
 import type { Lang } from '#lib/i18n/index.ts';
+import { CATALOG_ORDER } from './catalog-order.ts';
+import type { SheetRow } from './sheet-row.ts';
 import { SITE } from './site.ts';
-import { SHEET_ROWS, type SheetRow } from './works.sheet.ts';
+import { SHEET_ROWS } from './works.sheet.ts';
 
 export type Localized = Record<Lang, string>;
 
@@ -40,14 +42,15 @@ export interface CatalogWork extends TitledWork {
 }
 
 /*
- * Every fact about a work comes from the Google Sheet "Silu Obras", through works.sheet.ts
- * (`npm run sync`). This file only gives those rows the shape the pages use.
+ * Every fact about a work comes from the Google Sheet "Silu Obras", through works.sheet.ts,
+ * which the sheet's "Publicar" tab rewrites (tools/sheet-publisher). This file only gives those
+ * rows the shape the pages use.
  *
  * Where the sheet's first contents came from, for whoever checks them with the artists:
- * - The 34 works below are the artists' "Catálogo de obras" PDF. Their Spanish technique
- *   lines follow it, with spelling and capitals normalised. The English lines are a working
- *   translation still to be reviewed ("monolítico liviano", "goma" and "madera de Swar" are
- *   the uncertain terms).
+ * - The 34 works of catalog-order.ts are the artists' "Catálogo de obras" PDF. Their Spanish
+ *   technique lines follow it, with spelling and capitals normalised. The English lines are a
+ *   working translation still to be reviewed ("monolítico liviano", "goma" and "madera de Swar"
+ *   are the uncertain terms).
  * - Mar de fondo, Pables, Encuentro en un reflejo and Ser antiguo (díptico) take their titles
  *   from a designer's proposal of November 2026 that followed the artists' stock folder.
  * - Opuestos en tensión and Azul profundo were identified on the artists' Instagram: a post
@@ -55,47 +58,6 @@ export interface CatalogWork extends TitledWork {
  * - The works coded obra-NN have photos and no title yet. NN is the number of their photo
  *   set in that proposal.
  */
-
-/**
- * The works of the PDF catalog, by code, in the catalog's order. A work's place here is its
- * catalog number, which is also how its small catalog photos are named (assets/catalog).
- */
-const CATALOG_ORDER = [
-	'guijarro',
-	'salto-al-vacio',
-	'impronta-humana',
-	'supraconciencia',
-	'rectangulo-inconcluso',
-	'desde-el-centro-del-ser',
-	'duna-banada-en-peltre',
-	'avance-sostenido',
-	'equilibrio-sutil',
-	'expansion-de-un-silencio',
-	'resplandor-circular',
-	'dimensiones-de-un-plano',
-	'reencause',
-	'brotar-desde-adentro',
-	'pliegue-de-un-ovalo',
-	'imaginarios',
-	'testigo-de-una-fiel-compania',
-	'libre-expresion',
-	'mismo-origen',
-	'recorrido-infinito',
-	'redireccion-de-un-trazo',
-	'paso-del-tiempo',
-	'infinito',
-	'refugio-de-un-pliegue',
-	'doble-piel',
-	'tres-trazos',
-	'retorno-a-su-origen',
-	'un-gesto-suave',
-	'dar-es-recibir',
-	'intersecciones',
-	'perspectivas',
-	'cause',
-	'equilibrio-silencioso',
-	'simbiosis'
-];
 
 /** The sheet's words for each tag. */
 const STATUSES: Readonly<Record<string, WorkStatus>> = {

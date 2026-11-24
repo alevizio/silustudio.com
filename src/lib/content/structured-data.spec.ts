@@ -68,7 +68,7 @@ describe('workData', () => {
 	});
 
 	it('says nothing about a work that has no title yet', () => {
-		expect(workData(work('obra-41'), 'es')).toBeUndefined();
+		expect(workData({ slug: 'obra-41', ref: 41 }, 'es')).toBeUndefined();
 	});
 
 	it('never says whether a work is for sale, so a sample tag cannot pass for a fact', () => {

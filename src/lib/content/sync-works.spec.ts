@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { changes, parseCsv, worksFromSheet, writeWorks } from '../../../tools/sync-works.ts';
-import { SHEET_ROWS, type SheetRow } from './works.sheet.ts';
+import type { SheetRow } from './sheet-row.ts';
+import { SHEET_ROWS } from './works.sheet.ts';
 
 const HEADINGS = [
 	'Código',

@@ -34,6 +34,20 @@ export default defineConfig(
 		}
 	},
 	{
+		// The sheet's Apps Script (tools/sheet-publisher): one plain script whose top-level
+		// functions are called by Google, from the sheet's menu and its triggers.
+		files: ['tools/sheet-publisher/**/*.js'],
+		rules: {
+			'@typescript-eslint/no-unused-vars': [
+				'error',
+				{
+					varsIgnorePattern:
+						'^(onOpen|setUp|connectGitHub|handleEdit|publishNow|publishIfChanged|checkDeploy)$'
+				}
+			]
+		}
+	},
+	{
 		rules: {
 			// Internal links go through pageHref() in src/lib/i18n/href.ts, which calls resolve()
 			// for every route. This rule cannot see through that helper, and it also flags the

@@ -1,5 +1,12 @@
+/*
+ * The rules every version of the sheet must keep, checked on the sheet as it is today. The
+ * site's deploy runs this file before it builds (.github/workflows/deploy.yml), so a slip that
+ * gets past the sheet's own checks stops there and the site stays as it was. Nothing here names
+ * a work: the artists change the works all the time, and a rule holds whatever they are.
+ */
 import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CATALOG_ORDER } from './catalog-order.ts';
 import { SITE } from './site.ts';
 import {
 	CATALOG_WORKS,
@@ -12,16 +19,21 @@ import {
 } from './works.ts';
 import { SHEET_ROWS } from './works.sheet.ts';
 
-const CATALOG_SIZE = 34;
 const ASSETS = 'src/lib/assets';
 const STATUSES = ['onView', 'available', 'reserved', 'sold'];
+/** The sheet's words for each tag, as the "Estado" column offers them. */
+const TAGS: Record<string, string> = {
+	'En la galería': 'onView',
+	Disponible: 'available',
+	Reservada: 'reserved',
+	Vendida: 'sold'
+};
 
 describe('CATALOG_WORKS', () => {
-	it('lists the whole catalog in order', () => {
-		expect(CATALOG_WORKS).toHaveLength(CATALOG_SIZE);
-		expect(CATALOG_WORKS.map((work) => work.n)).toEqual(
-			Array.from({ length: CATALOG_SIZE }, (_, index) => index + 1)
-		);
+	it("keeps each catalog work's number, in the catalog's order", () => {
+		const numbers = CATALOG_WORKS.map((work) => work.n);
+		expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+		for (const work of CATALOG_WORKS) expect(CATALOG_ORDER[work.n - 1]).toBe(work.slug);
 	});
 
 	it('has a title, technique and size in both languages for every work', () => {
@@ -37,8 +49,8 @@ describe('CATALOG_WORKS', () => {
 
 describe('WORKS', () => {
 	it('holds the catalog first, then the photographed works that are not in it', () => {
-		expect(WORKS.slice(0, CATALOG_SIZE)).toEqual(CATALOG_WORKS);
-		expect(WORKS.length).toBeGreaterThan(CATALOG_SIZE);
+		expect(WORKS.slice(0, CATALOG_WORKS.length)).toEqual(CATALOG_WORKS);
+		expect(WORKS.length).toBeGreaterThan(0);
 	});
 
 	it('gives every work a unique slug that is safe in a URL', () => {
@@ -81,13 +93,20 @@ describe('SAMPLE_STATUSES', () => {
 		}
 	});
 
-	it('is the only place a status comes from until the artists confirm the real ones', () => {
-		const withStatus = WORKS.filter((work) => work.status !== undefined).map((work) => work.slug);
-		expect(withStatus.sort()).toEqual(Object.keys(SAMPLE_STATUSES).sort());
+	it("gives each work the tag of the sheet's Estado column, or a sample while a preview", () => {
+		for (const work of WORKS) {
+			const row = SHEET_ROWS.find((candidate) => candidate.code === work.slug);
+			expect(work.status, work.slug).toBe(TAGS[row?.status ?? ''] ?? SAMPLE_STATUSES[work.slug]);
+		}
 	});
 });
 
 describe('the works and the sheet', () => {
+	it('only has the tags of the Estado column, or none', () => {
+		for (const row of SHEET_ROWS)
+			expect(['', ...Object.keys(TAGS)], row.code).toContain(row.status);
+	});
+
 	it('shows every row the sheet marks for the site, and no other', () => {
 		const onSite = SHEET_ROWS.filter((row) => row.onSite).map((row) => row.code);
 		expect(WORKS.map((work) => work.slug).sort()).toEqual(onSite.sort());
@@ -123,12 +142,8 @@ describe('dimensionsInEnglish', () => {
 });
 
 describe('findWork', () => {
-	it('finds a catalog work by its slug', () => {
-		expect(findWork('duna-banada-en-peltre')?.title).toBe('Duna bañada en peltre');
-	});
-
-	it('finds a work that has no title yet by its folder name', () => {
-		expect(findWork('obra-41')?.ref).toBe(41);
+	it('finds every work by its slug', () => {
+		for (const work of WORKS) expect(findWork(work.slug)).toBe(work);
 	});
 
 	it('returns nothing for a slug that is not a work', () => {
@@ -150,19 +165,21 @@ describe('photos on disk', () => {
 		}
 	});
 
-	it('keeps full size photos in folders named after a work', () => {
+	it('keeps full size photos in folders named like a code, none of them empty', () => {
+		// A folder may outlive its work: the sheet never deletes photos, so a work that comes
+		// back finds its photos still there. Such a folder is simply not shown.
 		const folders = readdirSync(`${ASSETS}/works`, { withFileTypes: true })
 			.filter((entry) => entry.isDirectory())
 			.map((entry) => entry.name);
 		expect(folders.length).toBeGreaterThan(0);
 		for (const folder of folders) {
-			expect(findWork(folder), `works/${folder} does not match any work`).toBeDefined();
-			expect(readdirSync(`${ASSETS}/works/${folder}`).length).toBeGreaterThan(0);
+			expect(folder).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+			expect(readdirSync(`${ASSETS}/works/${folder}`).length, folder).toBeGreaterThan(0);
 		}
 	});
 
 	it('has full size photos for every work that is not in the catalog', () => {
-		for (const work of WORKS.slice(CATALOG_SIZE)) {
+		for (const work of WORKS.slice(CATALOG_WORKS.length)) {
 			expect(existsSync(`${ASSETS}/works/${work.slug}/01.jpg`), work.slug).toBe(true);
 		}
 	});

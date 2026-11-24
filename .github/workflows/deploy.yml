@@ -1,4 +1,8 @@
 # Every push to main builds the site and publishes it on GitHub Pages, at www.silustudio.com.
+# Most pushes come from the Google Sheet "Silu Obras", when the artists publish from its
+# "Publicar" tab (tools/sheet-publisher). So before building, the works are checked against the
+# rules every version of the sheet must keep. If that or the build fails, nothing is published
+# and the site stays as it was; the sheet then says so, and GitHub emails the repository owner.
 name: Deploy to GitHub Pages
 
 on:
@@ -26,6 +30,11 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      # The browser that writes the two PDF catalogs, and that the checks run in.
+      - run: npx playwright install --with-deps chromium
+      - name: Check the works
+        run: npx vitest --run --project server src/lib/content/works.spec.ts
+      # Writes the PDF catalogs into static/, then builds the site.
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:

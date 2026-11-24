@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { SITE } from '#lib/content/site.ts';
-import { WORKS } from '#lib/content/works.ts';
+import { WORKS, type Work } from '#lib/content/works.ts';
 import Seo from './seo.svelte';
 
 const head = (selector: string): string | null | undefined =>
@@ -74,7 +74,8 @@ describe('seo.svelte', () => {
 	});
 
 	it('describes a work with no title yet by its stand-in name, without empty facts', async () => {
-		const untitled = WORKS.find((work) => work.slug === 'obra-41');
+		// An untitled work, written out so the test keeps it after the artists give obra-41 a title.
+		const untitled: Work = { slug: 'obra-41', ref: 41 };
 		render(Seo, { lang: 'es', page: 'works', work: untitled });
 		await expect.poll(() => document.title).toBe('Obra 41 · Obras · Silu');
 		expect(head('meta[name="description"]')).toBe(

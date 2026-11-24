@@ -1,11 +1,12 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { CATALOG_WORKS, findWork, type Work } from '#lib/content/works.ts';
+import { CATALOG_WORKS, type Work } from '#lib/content/works.ts';
 import WorkLabel from './work-label.svelte';
 
 const duna = CATALOG_WORKS[6];
-const untitled: Work = findWork('obra-41') ?? { slug: 'obra-41', ref: 41 };
+// An untitled work, written out so the test keeps it after the artists give obra-41 a title.
+const untitled: Work = { slug: 'obra-41', ref: 41 };
 
 describe('work-label.svelte', () => {
 	it('gives the title, size and material of a work', async () => {

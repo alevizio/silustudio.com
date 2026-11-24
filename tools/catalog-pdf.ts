@@ -10,9 +10,9 @@
  *   npm run catalog -- --only guijarro,cause  just these works (for a quick look)
  *
  * It shows every work the sheet marks "En el PDF" that has full size photos, in the order of
- * the works page. Tags
- * (sold, in the gallery) are left out until the artists confirm real ones: the ones on the
- * site today are samples, and a PDF gets passed around.
+ * the works page. Tags (sold, in the gallery) are left out: a PDF gets passed around, and a tag
+ * in it would go out of date. Every build runs this first (npm run build), so the catalogs on
+ * the site always match the works.
  */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -310,9 +310,23 @@ if (import.meta.main) {
 	// With nothing asked for, both catalogs the site offers are made again, each in its place.
 	const langs: Lang[] =
 		values.lang === 'en' ? ['en'] : values.lang === 'es' ? ['es'] : ['es', 'en'];
-	for (const lang of values.out ? langs.slice(0, 1) : langs) {
-		const out = path.resolve(values.out ?? path.join(ROOT, 'static', WORDS[lang].file));
-		const count = await buildCatalog({ lang, out, only: values.only?.split(',') });
-		console.log(`${count} works written to ${out}`);
+	try {
+		for (const lang of values.out ? langs.slice(0, 1) : langs) {
+			const out = path.resolve(values.out ?? path.join(ROOT, 'static', WORDS[lang].file));
+			const count = await buildCatalog({ lang, out, only: values.only?.split(',') });
+			console.log(`${count} works written to ${out}`);
+		}
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		console.error(message);
+		// In the deploy, also as a GitHub error, which the sheet's "Publicar" tab shows the
+		// artists (tools/sheet-publisher). They read Spanish.
+		const cramped = /The words do not fit on the page of: (.+)$/.exec(message)?.[1];
+		if (process.env.GITHUB_ACTIONS && cramped) {
+			console.log(
+				`::error title=Catálogo PDF::No entran en su página del catálogo PDF: ${cramped}. Acortá el título, la técnica o las medidas.`
+			);
+		}
+		process.exit(1);
 	}
 }

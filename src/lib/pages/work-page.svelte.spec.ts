@@ -15,7 +15,8 @@ const work = (slug: string): Work => {
 	return found;
 };
 
-const untitled = work('obra-41');
+// An untitled work, written out so the test keeps it after the artists give obra-41 a title.
+const untitled: Work = { slug: 'obra-41', ref: 41 };
 const place = (of: Work): string =>
 	`${catalogNumber(ORDERED_WORKS.indexOf(of) + 1)} / ${catalogNumber(ORDERED_WORKS.length)}`;
 
