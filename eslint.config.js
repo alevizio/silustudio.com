@@ -42,7 +42,7 @@ export default defineConfig(
 				'error',
 				{
 					varsIgnorePattern:
-						'^(onOpen|setUp|connectGitHub|handleEdit|publishNow|publishIfChanged|checkDeploy)$'
+						'^(onOpen|setUp|connectGitHub|newPagePassword|handleEdit|publishNow|publishIfChanged|checkDeploy|doPost|doGet)$'
 				}
 			]
 		}

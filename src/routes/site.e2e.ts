@@ -1203,6 +1203,29 @@ test("the sitemap lists every page once, in both languages, with the works' phot
 	expect(robots).toContain('Sitemap: https://www.silustudio.com/sitemap.xml');
 });
 
+test('the page where the artists publish is kept from search engines and from the sitemap', async ({
+	page
+}) => {
+	await page.setViewportSize(PHONE);
+	await page.goto('/actualizar/');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Actualizar la web');
+	await expect(page).toHaveTitle('Actualizar la web · Silu');
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+	// Until the sheet's script is deployed and its address is in SITE.publisherUrl, the page
+	// says so instead of offering a password and a button.
+	await expect(page.getByRole('status')).toHaveText(
+		'Esta página todavía no está conectada con la hoja. Avisale a Ale.'
+	);
+	const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+	expect(results.violations).toEqual([]);
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(overflow).toBeLessThanOrEqual(0);
+	const xml = await (await page.request.get('/sitemap.xml')).text();
+	expect(xml).not.toContain('actualizar');
+});
+
 test('pages tell search engines what they are in valid structured data', async ({ page }) => {
 	const read = () =>
 		page.evaluate(() =>

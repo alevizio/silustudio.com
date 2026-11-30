@@ -57,6 +57,15 @@ interface Publisher {
 	codeFromTitle: (title: string) => string;
 	summary: (change: Change, photos: string[], rows: SheetRow[]) => string;
 	commitMessage: (change: Change, photos: string[]) => string;
+	parseRequest: (text: unknown) => { action: string; password: string } | null;
+	statusOf: (
+		cells: Record<'state' | 'when' | 'changed' | 'problems', string>,
+		phase: string | null
+	) => { phase: string; state: string; when: string; changed: string; problems: string[] };
+	passwordFrom: (hex: string) => string;
+	passwordKey: (typed: string) => string;
+	hexOf: (bytes: number[]) => string;
+	sameText: (a: unknown, b: unknown) => boolean;
 }
 
 const SCRIPT = 'tools/sheet-publisher/publisher.js';
@@ -66,7 +75,7 @@ vm.runInContext(readFileSync(SCRIPT, 'utf8'), context, { filename: SCRIPT });
 const publisher: Publisher = vm.runInContext(
 	`({ COLUMNS, readRows, fillCodes, problemsOf, rowsForSite, differences, sheetFile, readSheetFile,
 		catalogCodes, photoPlan, photoName, inOrder, sizedThumbnail, folderIdOf, linkOf, codeFromTitle,
-		summary, commitMessage })`,
+		summary, commitMessage, parseRequest, statusOf, passwordFrom, passwordKey, hexOf, sameText })`,
 	context
 );
 
@@ -373,5 +382,71 @@ describe('photos', () => {
 		expect(
 			publisher.sizedThumbnail('https://lh3.googleusercontent.com/drive-storage/AJQ=s220')
 		).toBe('https://lh3.googleusercontent.com/drive-storage/AJQ=s2250');
+	});
+});
+
+describe('the page silustudio.com/actualizar', () => {
+	it('takes only a request of the page: an action it knows and a password', () => {
+		expect(publisher.parseRequest('{"action":"publish","password":"abcd"}')).toEqual({
+			action: 'publish',
+			password: 'abcd'
+		});
+		expect(publisher.parseRequest('{"action":"status","password":""}')).toEqual({
+			action: 'status',
+			password: ''
+		});
+		for (const text of [
+			'',
+			'nada',
+			'null',
+			'{"action":"delete","password":"abcd"}',
+			'{"action":"publish"}',
+			'{"action":"publish","password":12}',
+			undefined
+		]) {
+			expect(publisher.parseRequest(text)).toBeNull();
+		}
+	});
+
+	it('answers with the tab "Publicar", its problems one by one', () => {
+		const cells = {
+			state: 'Publicando: la web se actualiza en unos 20 minutos.',
+			when: '30/11/2026 14:05',
+			changed: 'Nuevas: Marea.',
+			problems: 'Fila 12 (marea): falta la carpeta.\nFila 14 (ola):  falta el título.'
+		};
+		expect(publisher.statusOf(cells, 'deploying')).toEqual({
+			phase: 'deploying',
+			state: 'Publicando: la web se actualiza en unos 20 minutos.',
+			when: '30/11/2026 14:05',
+			changed: 'Nuevas: Marea.',
+			problems: ['Fila 12 (marea): falta la carpeta.', 'Fila 14 (ola): falta el título.']
+		});
+		const empty = publisher.statusOf({ state: '', when: '', changed: '', problems: 'Nada.' }, null);
+		expect(empty).toEqual({ phase: 'idle', state: '', when: '', changed: '', problems: [] });
+	});
+
+	it('makes passwords of four groups of four letters no one confuses', () => {
+		const password = publisher.passwordFrom('3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f');
+		expect(password).toMatch(/^[a-km-np-z2-9]{4}(-[a-km-np-z2-9]{4}){3}$/);
+		expect(publisher.passwordFrom('3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f')).toBe(password);
+		expect(publisher.passwordFrom('002a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f')).not.toBe(password);
+		expect(() => publisher.passwordFrom('3f2a9c1e')).toThrow();
+	});
+
+	it('takes a password typed with capitals, spaces or without its hyphens', () => {
+		expect(publisher.passwordKey('K7MZ q9xd-4hpw r8tz ')).toBe('k7mzq9xd4hpwr8tz');
+		expect(publisher.passwordKey('k7mz-q9xd-4hpw-r8tz')).toBe('k7mzq9xd4hpwr8tz');
+	});
+
+	it('writes Apps Script bytes, which run from -128 to 127, as hexadecimal', () => {
+		expect(publisher.hexOf([0, 15, 127, -128, -1])).toBe('000f7f80ff');
+	});
+
+	it('compares a hash only with one of its own length and kind', () => {
+		expect(publisher.sameText('abc123', 'abc123')).toBe(true);
+		expect(publisher.sameText('abc123', 'abc124')).toBe(false);
+		expect(publisher.sameText('abc123', 'abc12')).toBe(false);
+		expect(publisher.sameText(undefined, 'abc')).toBe(false);
 	});
 });

@@ -6,9 +6,10 @@
  * the site's deploy (.github/workflows/deploy.yml), which checks the works, rebuilds the two PDF
  * catalogs and publishes the site, in about five minutes.
  *
- * The artists publish from the tab "Publicar": they tick "Publicar ahora", or do nothing and the
- * sheet publishes by itself once an hour when something changed. The same tab says, in Spanish,
- * how the last publication went and which rows need fixing.
+ * The artists publish from the page silustudio.com/actualizar, with its password, or from the tab
+ * "Publicar": they tick "Publicar ahora", or do nothing and the sheet publishes by itself once an
+ * hour when something changed. The page and the tab say, in Spanish, how the last publication
+ * went and which rows need fixing. The page reaches this script as a web app (`doPost`).
  *
  * Safe by design:
  * - Only the public columns leave the sheet. Precio and Notas never do.
@@ -40,6 +41,9 @@ const QUIET_MINUTES = 15;
 const MOST_REMOVED = 5;
 /** Time a run may spend bringing photos, in milliseconds. Apps Script stops a run at six minutes. */
 const PHOTO_TIME = 4 * 60 * 1000;
+/** About how long the site takes to publish a commit, as the artists are told (12 to 22 minutes). */
+const DEPLOY_MINUTES = 20;
+const DEPLOYING = `Publicando: la web se actualiza en unos ${DEPLOY_MINUTES} minutos.`;
 
 /** The columns of "Obras" the site takes, by their heading. The others never leave the sheet. */
 const COLUMNS = {
@@ -66,6 +70,67 @@ const tidy = (value) =>
 	String(value ?? '')
 		.replace(/\s+/g, ' ')
 		.trim();
+
+/*
+ * The page silustudio.com/actualizar. It sends `{ action, password }` as text and gets back
+ * the tab "Publicar" and where the publication is (its phase: working, deploying, done,
+ * unchanged, failed, slow, or idle before the first one).
+ */
+
+/** What the page asks, or null when the text is not a request of the page. */
+const parseRequest = (text) => {
+	try {
+		const request = JSON.parse(text);
+		const valid =
+			['publish', 'status'].includes(request?.action) && typeof request.password === 'string';
+		return valid ? { action: request.action, password: request.password } : null;
+	} catch {
+		return null;
+	}
+};
+
+/** The tab "Publicar" as the page shows it. */
+const statusOf = (cells, phase) => ({
+	phase: phase || 'idle',
+	state: tidy(cells.state),
+	when: tidy(cells.when),
+	changed: tidy(cells.changed),
+	problems: String(cells.problems ?? '')
+		.split('\n')
+		.map(tidy)
+		.filter((line) => line && line !== 'Nada.')
+});
+
+/** Letters and digits no one takes for one another (no l, o, 0 or 1): thirty-two of them. */
+const PASSWORD_LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
+
+/** A password of four groups of four letters, from random hexadecimal text such as a UUID. */
+const passwordFrom = (hex) => {
+	const digits = String(hex).replace(/[^0-9a-f]/gi, '');
+	if (digits.length < 32) throw new Error('passwordFrom needs 32 hexadecimal digits');
+	let letters = '';
+	for (let at = 0; letters.length < 16; at += 2)
+		letters += PASSWORD_LETTERS[parseInt(digits.slice(at, at + 2), 16) % PASSWORD_LETTERS.length];
+	return letters.match(/.{4}/g).join('-');
+};
+
+/** A typed password as it is compared: capitals, spaces and hyphens do not count. */
+const passwordKey = (typed) =>
+	String(typed)
+		.toLowerCase()
+		.replace(/[^a-z0-9]/g, '');
+
+/** Bytes as hexadecimal text. Apps Script's bytes run from -128 to 127. */
+const hexOf = (bytes) =>
+	Array.from(bytes, (byte) => ((byte + 256) % 256).toString(16).padStart(2, '0')).join('');
+
+/** Whether two texts are equal, in a time that does not tell how much of them matched. */
+const sameText = (a, b) => {
+	if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+	let difference = 0;
+	for (let at = 0; at < a.length; at++) difference |= a.charCodeAt(at) ^ b.charCodeAt(at);
+	return difference === 0;
+};
 
 /** A technique or a size the way the site writes them: with no full stop at the end. */
 const label = (value) => tidy(value).replace(/\.+$/, '');
@@ -339,12 +404,25 @@ function onOpen() {
 		.addSeparator()
 		.addItem('Conectar con GitHub…', 'connectGitHub')
 		.addItem('Activar la publicación', 'setUp')
+		.addItem('Nueva contraseña para la página…', 'newPagePassword')
 		.addToUi();
+}
+
+/**
+ * The sheet. A web app or a trigger of this script may not have it as the active one, so its
+ * id is kept when the publication is set up.
+ */
+function spreadsheet() {
+	return (
+		SpreadsheetApp.getActive() ||
+		SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('sheet'))
+	);
 }
 
 /** Builds the tab "Publicar" and starts the two triggers. Run once, from the menu "Web". */
 function setUp() {
 	const book = SpreadsheetApp.getActive();
+	PropertiesService.getScriptProperties().setProperty('sheet', book.getId());
 	buildPublishTab(book);
 	for (const trigger of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(trigger);
 	ScriptApp.newTrigger('handleEdit').forSpreadsheet(book).onEdit().create();
@@ -377,6 +455,82 @@ function connectGitHub() {
 	ui.alert('Conectado con GitHub.');
 }
 
+/**
+ * Makes a new password for the page silustudio.com/actualizar and shows it once. The script
+ * keeps only a salted hash of it, so a lost one is replaced, never read back.
+ */
+function newPagePassword() {
+	const password = passwordFrom(Utilities.getUuid());
+	const salt = Utilities.getUuid();
+	PropertiesService.getScriptProperties().setProperty(
+		'pagePassword',
+		`${salt}:${hashOf(salt, passwordKey(password))}`
+	);
+	const ui = SpreadsheetApp.getUi();
+	ui.alert(
+		'Contraseña de la página Actualizar',
+		`${password}\n\nGuardala en el teléfono de quien publica: no se vuelve a mostrar. La anterior ya no sirve.`,
+		ui.ButtonSet.OK
+	);
+}
+
+/** A password's salted SHA-256, as hexadecimal text. */
+function hashOf(salt, key) {
+	return hexOf(
+		Utilities.computeDigest(
+			Utilities.DigestAlgorithm.SHA_256,
+			`${salt}:${key}`,
+			Utilities.Charset.UTF_8
+		)
+	);
+}
+
+/** Whether a password typed on the page is the page's password. */
+function passwordMatches(typed) {
+	const saved = PropertiesService.getScriptProperties().getProperty('pagePassword');
+	if (!saved) return false;
+	const [salt, hash] = saved.split(':');
+	return sameText(hashOf(salt, passwordKey(typed)), hash);
+}
+
+/**
+ * The page silustudio.com/actualizar, which reaches this script as a web app run as its owner.
+ * With the right password it publishes (or only asks how it goes) and answers with the tab
+ * "Publicar". A publication can take a few minutes; meanwhile the page asks how it goes.
+ */
+function doPost(event) {
+	const request = parseRequest(event?.postData?.contents);
+	if (!request || !passwordMatches(request.password)) {
+		// Slows down anyone who tries one password after another.
+		Utilities.sleep(1500);
+		return answer({ ok: false, error: 'password' });
+	}
+	if (request.action === 'publish') publish();
+	const tab = spreadsheet().getSheetByName(PUBLISH_TAB);
+	const cells = Object.fromEntries(
+		['state', 'when', 'changed', 'problems'].map((name) => [
+			name,
+			tab ? tab.getRange(CELLS[name]).getDisplayValue() : ''
+		])
+	);
+	const phase = PropertiesService.getScriptProperties().getProperty('phase');
+	return answer({ ok: true, ...statusOf(cells, phase) });
+}
+
+/** The web app's address opened in a browser: it only says what it is for. */
+function doGet() {
+	return ContentService.createTextOutput(
+		'Esta dirección es la de la página silustudio.com/actualizar.'
+	);
+}
+
+/** An answer to the page, as JSON. */
+function answer(body) {
+	return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(
+		ContentService.MimeType.JSON
+	);
+}
+
 /** The tab "Publicar": what to tick, how the last publication went, and how it all works. */
 function buildPublishTab(book) {
 	const tab = book.getSheetByName(PUBLISH_TAB) || book.insertSheet(PUBLISH_TAB, 0);
@@ -385,7 +539,7 @@ function buildPublishTab(book) {
 	tab
 		.getRange('A2')
 		.setValue(
-			`Escribí en la hoja «${WORKS_TAB}» como siempre. La web se actualiza sola una vez por hora si hubo cambios, o al momento si tildás «Publicar ahora». Tarda unos cinco minutos.`
+			`Escribí en la hoja «${WORKS_TAB}» como siempre. Para publicar, tocá «Actualizar la web» en la página Actualizar de la web, o tildá «Publicar ahora» acá abajo. Si no, la web se actualiza sola una vez por hora si hubo cambios. Tarda unos ${DEPLOY_MINUTES} minutos.`
 		);
 	tab
 		.getRange('A4:A8')
@@ -417,9 +571,13 @@ function buildPublishTab(book) {
 	for (const row of [11, 12, 13, 14, 15, 16]) tab.getRange(`A${row}:B${row}`).merge();
 }
 
-/** Writes how the publication goes in the tab "Publicar". Leaves out what it is not given. */
+/**
+ * Writes how the publication goes in the tab "Publicar", and keeps its phase for the page.
+ * Leaves out what it is not given.
+ */
 function show(report) {
-	const tab = SpreadsheetApp.getActive().getSheetByName(PUBLISH_TAB);
+	if (report.phase) PropertiesService.getScriptProperties().setProperty('phase', report.phase);
+	const tab = spreadsheet().getSheetByName(PUBLISH_TAB);
 	if (!tab) return;
 	const when = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'd/M/yyyy HH:mm');
 	if (report.state !== undefined) {
@@ -472,8 +630,9 @@ function publish({ quiet = false } = {}) {
 	}
 	const started = Date.now();
 	try {
-		if (!quiet) show({ state: 'Leyendo la hoja…', changed: '', problems: [] });
-		const book = SpreadsheetApp.getActive();
+		// What changed and what to fix stay in view until this run knows its own.
+		if (!quiet) show({ phase: 'working', state: 'Leyendo la hoja…' });
+		const book = spreadsheet();
 		const sheet = book.getSheetByName(WORKS_TAB);
 		if (!sheet) throw new Friendly(`no encuentro la hoja «${WORKS_TAB}».`);
 		const range = sheet.getDataRange();
@@ -548,7 +707,16 @@ function publish({ quiet = false } = {}) {
 
 		if (tree.length === 0) {
 			remember(settings, contents);
-			if (!quiet) show({ state: 'Sin cambios: la web ya muestra lo que dice la hoja.', problems });
+			if (quiet) return;
+			// The last publication may still be on its way: then that is what the tab says again.
+			if (settings.getProperty('deploying')) show({ phase: 'deploying', state: DEPLOYING });
+			else
+				show({
+					phase: 'unchanged',
+					state: 'Sin cambios: la web ya muestra lo que dice la hoja.',
+					changed: '',
+					problems
+				});
 			return;
 		}
 		const sha = commit(tree, commitMessage(change, photographed));
@@ -556,18 +724,22 @@ function publish({ quiet = false } = {}) {
 		settings.setProperty('deploying', sha);
 		settings.setProperty('deployChecks', '0');
 		show({
-			state: 'Publicando: la web se actualiza en unos cinco minutos.',
+			phase: 'deploying',
+			state: DEPLOYING,
 			changed: summary(change, photographed, next) || 'Solo cambios de forma.',
 			problems
 		});
 		ScriptApp.newTrigger('checkDeploy')
 			.timeBased()
-			.after(3 * 60 * 1000)
+			.after(5 * 60 * 1000)
 			.create();
 	} catch (error) {
 		console.error(error);
 		show({
-			state: `No se publicó: ${error instanceof Friendly ? error.message : 'algo falló del lado técnico. Ale puede ver el detalle en Extensiones, Apps Script, Ejecuciones.'} La web sigue como estaba.`
+			phase: 'failed',
+			state: `No se publicó: ${error instanceof Friendly ? error.message : 'algo falló del lado técnico. Ale puede ver el detalle en Extensiones, Apps Script, Ejecuciones.'} La web sigue como estaba.`,
+			changed: '',
+			problems: []
 		});
 	} finally {
 		lock.releaseLock();
@@ -752,8 +924,8 @@ function tokenNotes() {
 }
 
 /**
- * A few minutes after a commit: says whether the deploy published it, and if not, why. Asks
- * again while the deploy is still running, for about twenty minutes.
+ * Five minutes after a commit: says whether the deploy published it, and if not, why. Asks
+ * again every three minutes while the deploy is still running, for about forty minutes.
  */
 function checkDeploy() {
 	for (const trigger of ScriptApp.getProjectTriggers()) {
@@ -767,20 +939,27 @@ function checkDeploy() {
 	try {
 		const run = github('GET', `actions/runs?head_sha=${sha}&event=push`).workflow_runs[0];
 		if (!run || run.status !== 'completed') {
-			if (checks < 10)
+			if (checks < 12) {
 				ScriptApp.newTrigger('checkDeploy')
 					.timeBased()
-					.after(2 * 60 * 1000)
+					.after(3 * 60 * 1000)
 					.create();
-			else show({ state: 'La web todavía no terminó de publicarse. Ale puede mirarlo en GitHub.' });
+				return;
+			}
+			settings.deleteProperty('deploying');
+			show({
+				phase: 'slow',
+				state: 'La web todavía no terminó de publicarse. Ale puede mirarlo en GitHub.'
+			});
 			return;
 		}
 		settings.deleteProperty('deploying');
 		if (run.conclusion === 'success') {
-			show({ state: 'Listo: ya está en la web.' });
+			show({ phase: 'done', state: 'Listo: ya está en la web.' });
 			return;
 		}
 		show({
+			phase: 'failed',
 			state: `No se publicó. La web sigue como estaba y Ale recibió un aviso de GitHub.${failureOf(sha)}`
 		});
 	} catch (error) {

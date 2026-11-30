@@ -299,7 +299,11 @@ export const buildCatalog = async ({ lang, out, only }: CatalogOptions): Promise
 	}
 };
 
-if (import.meta.main) {
+if (import.meta.main && process.env.VERCEL) {
+	// Vercel's build machine lacks the system libraries the browser that draws the catalogs
+	// needs. The copy of the site on Vercel serves them from GitHub Pages instead (vercel.json).
+	console.log('On Vercel: the PDF catalogs are served from the GitHub Pages copy (vercel.json).');
+} else if (import.meta.main) {
 	const { values } = parseArgs({
 		options: {
 			lang: { type: 'string' },

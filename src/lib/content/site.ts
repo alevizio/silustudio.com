@@ -11,6 +11,12 @@ const HOURS: string | null = null;
 const LIVE_URL = 'https://www.silustudio.com';
 const PREVIEW_URL = 'https://silustudio.vercel.app';
 const LAUNCHED: boolean = true;
+/**
+ * The script of the Google Sheet "Silu Obras" as a web app (tools/sheet-publisher): the page
+ * /actualizar sends it the artists' password and asks it to publish. Empty until the script is
+ * deployed from the sheet; the page then says it is not connected yet.
+ */
+const PUBLISHER_URL: string = '';
 
 export const SITE = {
 	name: 'Silu',
@@ -42,5 +48,6 @@ export const SITE = {
 	mapEmbedUrl: `https://www.google.com/maps/embed?origin=mfe&pb=!1m3!2m1!1s${GEO.lat},${GEO.lng}!6i${MAP_ZOOM}`,
 	/** The artists' own film, "SILU Artistas Loop", which their current site also embeds. */
 	filmUrl: 'https://player.vimeo.com/video/338790525',
-	hours: HOURS
+	hours: HOURS,
+	publisherUrl: PUBLISHER_URL
 } as const;

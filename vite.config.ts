@@ -15,7 +15,15 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			prerender: {
+				// On Vercel the PDF catalogs are not made (tools/catalog-pdf.ts) but served from the
+				// GitHub Pages copy (vercel.json), so the links to them lead nowhere while building.
+				handleHttpError: ({ path, message }) => {
+					if (process.env.VERCEL && path.endsWith('.pdf')) return;
+					throw new Error(message);
+				}
+			}
 		})
 	],
 	test: {

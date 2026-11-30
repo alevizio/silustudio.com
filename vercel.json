@@ -1,4 +1,14 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
-	"trailingSlash": true
+	"trailingSlash": true,
+	"rewrites": [
+		{
+			"source": "/catalogo-silu.pdf",
+			"destination": "https://alevizio.github.io/silustudio.com/catalogo-silu.pdf"
+		},
+		{
+			"source": "/silu-catalog.pdf",
+			"destination": "https://alevizio.github.io/silustudio.com/silu-catalog.pdf"
+		}
+	]
 }
