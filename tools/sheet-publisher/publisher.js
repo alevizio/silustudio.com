@@ -4,12 +4,13 @@
  * It reads the public columns of the tab "Obras", brings the photos of each work's Drive folder
  * at web size, and saves both to the site's GitHub repository in one commit. That commit starts
  * the site's deploy (.github/workflows/deploy.yml), which checks the works, rebuilds the two PDF
- * catalogs and publishes the site, in about five minutes.
+ * catalogs and publishes the site, in about twenty minutes.
  *
- * The artists publish from the page silustudio.com/actualizar, with its password, or from the tab
- * "Publicar": they tick "Publicar ahora", or do nothing and the sheet publishes by itself once an
- * hour when something changed. The page and the tab say, in Spanish, how the last publication
- * went and which rows need fixing. The page reaches this script as a web app (`doPost`).
+ * The artists publish when they choose to, never by themselves: from the page
+ * silustudio.com/actualizar, with its password, or from the sheet, with the menu "Web" or the tick
+ * box "Publicar ahora" of the tab "Publicar". The page and the tab say, in Spanish, how the last
+ * publication went and which rows need fixing. The page reaches this script as a web app
+ * (`doPost`).
  *
  * Safe by design:
  * - Only the public columns leave the sheet. Precio and Notas never do.
@@ -35,8 +36,6 @@ const PUBLISH_TAB = 'Publicar';
 const PHOTO_SIZE = 2250;
 /** A work's page shows every photo of its folder, up to this many. */
 const MOST_PHOTOS = 12;
-/** How long the sheet waits after the last edit before publishing by itself. */
-const QUIET_MINUTES = 15;
 /** More works than this gone from the sheet at once is taken for a slip, and not published. */
 const MOST_REMOVED = 5;
 /** Time a run may spend bringing photos, in milliseconds. Apps Script stops a run at six minutes. */
@@ -419,16 +418,19 @@ function spreadsheet() {
 	);
 }
 
-/** Builds the tab "Publicar" and starts the two triggers. Run once, from the menu "Web". */
+/**
+ * Builds the tab "Publicar" and starts the trigger of its tick box. Run once, from the menu
+ * "Web". The sheet never publishes by itself (Ale, 30 Nov 2026): run again, this also removes the
+ * hourly trigger an earlier version started.
+ */
 function setUp() {
 	const book = SpreadsheetApp.getActive();
 	PropertiesService.getScriptProperties().setProperty('sheet', book.getId());
 	buildPublishTab(book);
 	for (const trigger of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(trigger);
 	ScriptApp.newTrigger('handleEdit').forSpreadsheet(book).onEdit().create();
-	ScriptApp.newTrigger('publishIfChanged').timeBased().everyHours(1).create();
 	SpreadsheetApp.getUi().alert(
-		'Listo: la hoja publica sola una vez por hora si hubo cambios, y al momento con «Publicar ahora» en la pestaña «Publicar».'
+		'Listo: se publica con el botón de la página Actualizar, con el menú «Web» o con la casilla «Publicar ahora» de la pestaña «Publicar».'
 	);
 }
 
@@ -539,7 +541,7 @@ function buildPublishTab(book) {
 	tab
 		.getRange('A2')
 		.setValue(
-			`Escribí en la hoja «${WORKS_TAB}» como siempre. Para publicar, tocá «Actualizar la web» en la página Actualizar de la web, o tildá «Publicar ahora» acá abajo. Si no, la web se actualiza sola una vez por hora si hubo cambios. Tarda unos ${DEPLOY_MINUTES} minutos.`
+			`Escribí en la hoja «${WORKS_TAB}» como siempre. Para publicar, tocá «Actualizar la web» en la página Actualizar de la web, o tildá «Publicar ahora» acá abajo. Tarda unos ${DEPLOY_MINUTES} minutos.`
 		);
 	tab
 		.getRange('A4:A8')
@@ -590,16 +592,15 @@ function show(report) {
 	}
 }
 
-/** The installable trigger on every edit: notes when "Obras" changed, and runs "Publicar ahora". */
+/** The installable trigger on every edit: runs "Publicar ahora" when its tick box is ticked. */
 function handleEdit(event) {
-	const tab = event.range.getSheet().getName();
-	if (tab === WORKS_TAB) {
-		PropertiesService.getScriptProperties().setProperty('lastEdit', String(Date.now()));
-	} else if (tab === PUBLISH_TAB && event.range.getA1Notation() === CELLS.publishNow) {
-		if (event.value !== 'TRUE') return;
-		event.range.setValue(false);
-		publish();
-	}
+	const ticked =
+		event.range.getSheet().getName() === PUBLISH_TAB &&
+		event.range.getA1Notation() === CELLS.publishNow &&
+		event.value === 'TRUE';
+	if (!ticked) return;
+	event.range.setValue(false);
+	publish();
 }
 
 /** "Publicar ahora", from the menu. */
@@ -607,31 +608,17 @@ function publishNow() {
 	publish();
 }
 
-/**
- * The hourly trigger. It publishes when nobody has edited "Obras" for a while, so a row
- * being typed is not caught half done. A photo folder that changed is caught too, since the
- * run compares every folder with what went to the site.
- */
-function publishIfChanged() {
-	const lastEdit = Number(PropertiesService.getScriptProperties().getProperty('lastEdit') || 0);
-	if (Date.now() - lastEdit < QUIET_MINUTES * 60 * 1000) return;
-	publish({ quiet: true });
-}
-
-/**
- * Publishes the sheet. With `quiet`, as the hourly trigger does, a run that finds nothing new
- * leaves the tab as it was, so the result of the last real publication stays in view.
- */
-function publish({ quiet = false } = {}) {
+/** Publishes the sheet: from the page, the menu "Web" or the tick box "Publicar ahora". */
+function publish() {
 	const lock = LockService.getScriptLock();
 	if (!lock.tryLock(5000)) {
-		if (!quiet) show({ state: 'Ya se está publicando. Esperá unos minutos.' });
+		show({ state: 'Ya se está publicando. Esperá unos minutos.' });
 		return;
 	}
 	const started = Date.now();
 	try {
 		// What changed and what to fix stay in view until this run knows its own.
-		if (!quiet) show({ phase: 'working', state: 'Leyendo la hoja…' });
+		show({ phase: 'working', state: 'Leyendo la hoja…' });
 		const book = spreadsheet();
 		const sheet = book.getSheetByName(WORKS_TAB);
 		if (!sheet) throw new Friendly(`no encuentro la hoja «${WORKS_TAB}».`);
@@ -707,7 +694,6 @@ function publish({ quiet = false } = {}) {
 
 		if (tree.length === 0) {
 			remember(settings, contents);
-			if (quiet) return;
 			// The last publication may still be on its way: then that is what the tab says again.
 			if (settings.getProperty('deploying')) show({ phase: 'deploying', state: DEPLOYING });
 			else
