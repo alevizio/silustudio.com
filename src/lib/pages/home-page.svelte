@@ -7,9 +7,10 @@
 	import Seo from '#lib/components/seo.svelte';
 	import SpacesMosaic from '#lib/components/spaces-mosaic.svelte';
 	import { SITE } from '#lib/content/site.ts';
-	import { HERO_PHOTO, HERO_PHOTO_TALL, SPACES_PHOTOS } from '#lib/content/images.ts';
-	import { pageHref } from '#lib/i18n/href.ts';
-	import { copyFor, type Lang } from '#lib/i18n/index.ts';
+	import { HERO_PHOTO, HERO_PHOTO_TALL, SPACES_PHOTOS, SPACES_WORKS } from '#lib/content/images.ts';
+	import { pageHref, workHref } from '#lib/i18n/href.ts';
+	import { WORKS } from '#lib/content/works.ts';
+	import { copyFor, nameOf, type Lang } from '#lib/i18n/index.ts';
 
 	interface Props {
 		lang: Lang;
@@ -18,6 +19,18 @@
 	let { lang }: Props = $props();
 
 	const copy = $derived(copyFor(lang));
+	/**
+	 * Each photo of works in homes opens the work it shows, named for screen readers, or the
+	 * works page for a work that is not on the site.
+	 */
+	const spaceLinks = $derived(
+		SPACES_WORKS.map((slug) => {
+			const work = WORKS.find((candidate) => candidate.slug === slug);
+			return work
+				? { href: workHref(lang, work.slug), label: nameOf(work, lang) }
+				: { href: pageHref(lang, 'works'), label: copy.home.works.link };
+		})
+	);
 </script>
 
 <Seo {lang} page="home" />
@@ -91,7 +104,7 @@
 		/>
 		<LinkButton href={pageHref(lang, 'works')} variant="text">{copy.home.works.link}</LinkButton>
 	</div>
-	<SpacesMosaic photos={SPACES_PHOTOS} alts={copy.home.works.spaces} />
+	<SpacesMosaic photos={SPACES_PHOTOS} alts={copy.home.works.spaces} links={spaceLinks} />
 </section>
 
 <section

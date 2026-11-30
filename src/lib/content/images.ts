@@ -153,6 +153,27 @@ export const SPACES_PHOTOS: readonly Picture[] = inOrder(
 );
 
 /**
+ * The work each photo of SPACES_PHOTOS shows, by its code, in the same order; null for a work
+ * that is not on the site or not known yet, whose photo leads to the works page instead. Matched
+ * by eye (30 Nov 2026): 01 is Rectángulo inconcluso hung upright, 02 is the same photo as
+ * Guijarro's second, 05 is the rings of obra-08. The others are for the artists to name.
+ */
+export const SPACES_WORKS: readonly (string | null)[] = [
+	'rectangulo-inconcluso',
+	'guijarro',
+	null,
+	null,
+	'obra-08',
+	null,
+	null,
+	null,
+	null,
+	null,
+	null,
+	null
+];
+
+/**
  * Photos from the old site that could not be matched to a work with certainty: whole works
  * first, then details. They are shown without a label until the artists name them.
  */

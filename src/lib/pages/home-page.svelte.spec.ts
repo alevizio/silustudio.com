@@ -40,6 +40,13 @@ describe('home-page.svelte', () => {
 		await expect
 			.element(page.getByRole('img', { name: /^Relieve vertical de formas curvas/ }))
 			.toBeInTheDocument();
+		// A photo opens the work it shows, or the works page when the work is not on the site.
+		await expect
+			.element(page.getByRole('link', { name: /^Una mujer camina.* Guijarro$/ }))
+			.toHaveAttribute('href', expect.stringMatching(/\/obras\/guijarro\/$/));
+		await expect
+			.element(page.getByRole('link', { name: /^Relieve circular azul.* Catálogo$/ }))
+			.toHaveAttribute('href', expect.stringMatching(/\/obras\/$/));
 	});
 
 	it('opens on a photo in two shapes, square for a phone and horizontal for a wide screen', async () => {

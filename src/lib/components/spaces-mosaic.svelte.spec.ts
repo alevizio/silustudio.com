@@ -1,13 +1,18 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { SPACES_PHOTOS } from '#lib/content/images.ts';
+import { SPACES_PHOTOS, SPACES_WORKS } from '#lib/content/images.ts';
+import { WORKS } from '#lib/content/works.ts';
 import { es } from '#lib/i18n/es.ts';
 import { en } from '#lib/i18n/en.ts';
 import SpacesMosaic from './spaces-mosaic.svelte';
 
 const ALTS = ['Cuadrada', 'Alta', 'Ancha', 'Cuadrada 2', 'Alta 2', 'Ancha 2'];
 const PHOTOS = Array.from({ length: ALTS.length }, (_, index) => SPACES_PHOTOS[index % 3]);
+const LINKS = ALTS.map((_, index) => ({
+	href: `/obras/obra-${index + 1}/`,
+	label: `Obra ${index + 1}`
+}));
 
 /** The three photos of a three, in the order they sit on the page. */
 const threes = (container: HTMLElement) =>
@@ -17,14 +22,14 @@ const threes = (container: HTMLElement) =>
 
 describe('spaces-mosaic.svelte', () => {
 	it('shows every photo with its own description', async () => {
-		render(SpacesMosaic, { photos: PHOTOS, alts: ALTS });
+		render(SpacesMosaic, { photos: PHOTOS, alts: ALTS, links: LINKS });
 		for (const alt of ALTS) {
 			await expect.element(page.getByRole('img', { name: alt, exact: true })).toBeInTheDocument();
 		}
 	});
 
 	it('sets them in threes, square over wide beside the tall one, every other three the other way', async () => {
-		const { container } = render(SpacesMosaic, { photos: PHOTOS, alts: ALTS });
+		const { container } = render(SpacesMosaic, { photos: PHOTOS, alts: ALTS, links: LINKS });
 		await expect.element(page.getByRole('img', { name: 'Alta', exact: true })).toBeInTheDocument();
 		expect(threes(container)).toEqual([
 			['Cuadrada', 'Ancha', 'Alta'],
@@ -42,7 +47,11 @@ describe('spaces-mosaic.svelte', () => {
 	it('starts each row of two threes the other way from the row above on a wider screen', async () => {
 		const alts = Array.from({ length: 12 }, (_, index) => `Foto ${index + 1}`);
 		const photos = alts.map((_, index) => SPACES_PHOTOS[index % 3]);
-		const { container } = render(SpacesMosaic, { photos, alts });
+		const { container } = render(SpacesMosaic, {
+			photos,
+			alts,
+			links: alts.map(() => ({ href: '/obras/', label: 'Catálogo' }))
+		});
 		await expect
 			.element(page.getByRole('img', { name: 'Foto 12', exact: true }))
 			.toBeInTheDocument();
@@ -64,13 +73,30 @@ describe('spaces-mosaic.svelte', () => {
 	it('leaves out a last three that is not complete, and waits to load the photos', async () => {
 		const { container } = render(SpacesMosaic, {
 			photos: PHOTOS.slice(0, 4),
-			alts: ALTS.slice(0, 4)
+			alts: ALTS.slice(0, 4),
+			links: LINKS.slice(0, 4)
 		});
 		await expect.element(page.getByRole('img', { name: 'Alta', exact: true })).toBeInTheDocument();
 		expect(container.querySelectorAll('img')).toHaveLength(3);
 		for (const photo of container.querySelectorAll('img')) {
 			expect(photo.getAttribute('loading')).toBe('lazy');
 		}
+	});
+
+	it('opens the work each photo shows', async () => {
+		render(SpacesMosaic, { photos: PHOTOS, alts: ALTS, links: LINKS });
+		for (const [index, alt] of ALTS.entries()) {
+			// Named by the photo, then by the work it opens.
+			await expect
+				.element(page.getByRole('link', { name: `${alt} ${LINKS[index].label}`, exact: true }))
+				.toHaveAttribute('href', LINKS[index].href);
+		}
+	});
+
+	it('names, for each of the artists’ photos, a work that is on the site or none', () => {
+		expect(SPACES_WORKS).toHaveLength(SPACES_PHOTOS.length);
+		const codes = new Set(WORKS.map((work) => work.slug));
+		for (const code of SPACES_WORKS) if (code !== null) expect(codes).toContain(code);
 	});
 
 	it('has the artists’ photos in whole threes, each described in both languages', () => {
