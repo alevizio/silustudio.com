@@ -13,10 +13,12 @@ const PREVIEW_URL = 'https://silustudio.vercel.app';
 const LAUNCHED: boolean = true;
 /**
  * The script of the Google Sheet "Silu Obras" as a web app (tools/sheet-publisher): the page
- * /actualizar sends it the artists' password and asks it to publish. Empty until the script is
- * deployed from the sheet; the page then says it is not connected yet.
+ * /actualizar sends it the artists' password and asks it to publish. Deployed from the sheet on
+ * 30 Nov 2026 (Implementar, Aplicación web); a new version of the same deployment keeps this
+ * address. Left empty, the page says it is not connected.
  */
-const PUBLISHER_URL: string = '';
+const PUBLISHER_URL: string =
+	'https://script.google.com/macros/s/AKfycbwQ-HcG9vCJhcJfNnxSZcepRz5ljgp1Gq5KTXuzUGFJbTS-Uph1vn5aQ-KTS1l9QVGb/exec';
 
 export const SITE = {
 	name: 'Silu',

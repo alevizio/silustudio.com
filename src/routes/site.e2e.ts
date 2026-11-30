@@ -1211,11 +1211,7 @@ test('the page where the artists publish is kept from search engines and from th
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Actualizar la web');
 	await expect(page).toHaveTitle('Actualizar la web · Silu');
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
-	// Until the sheet's script is deployed and its address is in SITE.publisherUrl, the page
-	// says so instead of offering a password and a button.
-	await expect(page.getByRole('status')).toHaveText(
-		'Esta página todavía no está conectada con la hoja. Avisale a Ale.'
-	);
+	await expect(page.getByLabel('Contraseña')).toBeVisible();
 	const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
 	expect(results.violations).toEqual([]);
 	const overflow = await page.evaluate(
@@ -1224,6 +1220,47 @@ test('the page where the artists publish is kept from search engines and from th
 	expect(overflow).toBeLessThanOrEqual(0);
 	const xml = await (await page.request.get('/sitemap.xml')).text();
 	expect(xml).not.toContain('actualizar');
+});
+
+test('the artists publish from the page with their password, and see how it goes', async ({
+	page
+}) => {
+	// The sheet's script, played here: a wrong password first, then a publication on its way.
+	const answers = [
+		{ ok: false, error: 'password' },
+		{
+			ok: true,
+			phase: 'deploying',
+			state: 'Publicando: la web se actualiza en unos 20 minutos.',
+			when: '30/11/2026 14:05',
+			changed: 'Nuevas: Marea.',
+			problems: ['Fila 12 (ola): falta el enlace a la carpeta de sus fotos.']
+		}
+	];
+	const sent: unknown[] = [];
+	await page.route('https://script.google.com/macros/s/**', async (route) => {
+		sent.push(JSON.parse(route.request().postData() ?? 'null'));
+		await route.fulfill({
+			contentType: 'application/json',
+			json: answers.length > 1 ? answers.shift() : answers[0]
+		});
+	});
+	await page.setViewportSize(PHONE);
+	await page.goto('/actualizar/');
+	const password = page.getByLabel('Contraseña');
+	const button = page.getByRole('button', { name: 'Actualizar la web' });
+	await password.fill('mal');
+	await button.click();
+	await expect(page.getByRole('alert')).toHaveText('Esa no es la contraseña de esta página.');
+	await password.fill('k7mz-q9xd-4hpw-r8tz');
+	await button.click();
+	await expect(page.getByRole('status')).toContainText('Publicando');
+	await expect(page.getByText('Nuevas: Marea.')).toBeVisible();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	expect(sent[0]).toEqual({ action: 'publish', password: 'mal' });
+	expect(sent[1]).toEqual({ action: 'publish', password: 'k7mz-q9xd-4hpw-r8tz' });
+	const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+	expect(results.violations).toEqual([]);
 });
 
 test('pages tell search engines what they are in valid structured data', async ({ page }) => {
