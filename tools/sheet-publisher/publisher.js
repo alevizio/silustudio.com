@@ -223,7 +223,7 @@ const fillCodes = (rows) => {
 const problemsOf = (rows, { catalog, photographed, folders }) => {
 	const blocking = {};
 	const notes = [];
-	const stop = (row, text) => (blocking[row.line] ??= []).push(text);
+	const stop = (row, text) => (blocking[row.line] = blocking[row.line] ?? []).push(text);
 	const first = {};
 	for (const row of rows) {
 		const name = row.code ? `Fila ${row.line} (${row.code})` : `Fila ${row.line}`;
@@ -667,7 +667,7 @@ function publish({ quiet = false } = {}) {
 		// and only gets a note; without, it waits off the site like any row with a problem.
 		const holdBack = (row, text, meanwhile) => {
 			if (onSite[row.code]) notes.push(`${text}${meanwhile}`);
-			else (blocking[row.line] ??= []).push(text);
+			else (blocking[row.line] = blocking[row.line] ?? []).push(text);
 		};
 		for (const row of rows) {
 			const files = folders[row.line]?.files?.slice(0, MOST_PHOTOS) ?? [];
@@ -835,7 +835,8 @@ function repositoryPhotos(tree) {
 	for (const entry of github('GET', `git/trees/${tree}?recursive=1`).tree) {
 		if (entry.type !== 'blob' || !entry.path.startsWith(`${PHOTOS_FOLDER}/`)) continue;
 		const [code, file] = entry.path.slice(PHOTOS_FOLDER.length + 1).split('/');
-		if (file && /\.(jpe?g|png|webp)$/i.test(file)) (photos[code] ??= []).push(entry.path);
+		if (file && /\.(jpe?g|png|webp)$/i.test(file))
+			(photos[code] = photos[code] ?? []).push(entry.path);
 	}
 	return photos;
 }

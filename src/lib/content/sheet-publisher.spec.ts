@@ -385,6 +385,12 @@ describe('photos', () => {
 	});
 });
 
+describe('the script as Apps Script reads it', () => {
+	it('uses no logical assignment (??=, ||=, &&=), which Apps Script cannot parse', () => {
+		expect(readFileSync(SCRIPT, 'utf8')).not.toMatch(/\?\?=|\|\|=|&&=/);
+	});
+});
+
 describe('the page silustudio.com/actualizar', () => {
 	it('takes only a request of the page: an action it knows and a password', () => {
 		expect(publisher.parseRequest('{"action":"publish","password":"abcd"}')).toEqual({
