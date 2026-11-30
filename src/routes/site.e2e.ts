@@ -23,8 +23,6 @@ const PHONE = { width: 390, height: 844 };
 /** Every work on the site: the 34 of the catalog and the 54 photographed works not in it. */
 const WORKS = 88;
 const WALL = 'main ul[aria-label="Obras"]';
-/** The catalog works that only have small photos hang in their own, smaller wall. */
-const CATALOG = 'main ul[aria-label="Catálogo"]';
 
 /** Waits until nothing on the page is still arriving, so it is checked the way a visitor reads it. */
 const settled = (page: Page) =>
@@ -134,36 +132,22 @@ test('the language switch keeps the visitor on the same page', async ({ page }) 
 	await expect(page).toHaveURL(/\/obras\/$/);
 });
 
-test('the works page shows every work once, large or among the catalog works', async ({ page }) => {
+test('the works page shows every work once, on one wall', async ({ page }) => {
 	await page.goto('/obras/#simbiosis');
-	const large = await page.locator(`${WALL} > li`).count();
-	const small = await page.locator(`${CATALOG} > li`).count();
-	expect(large).toBeGreaterThan(small);
-	expect(large + small).toBe(WORKS);
+	await expect(page.locator(`${WALL} > li`)).toHaveCount(WORKS);
+	await expect(page.locator('main ul[aria-label="Catálogo"]')).toHaveCount(0);
 	await expect(page.locator('#simbiosis')).toBeInViewport();
 });
 
-test('the catalog works hang three to a row, never larger than their photos really are', async ({
-	page
-}) => {
+test('no photo on the wall is ever shown larger than it really is', async ({ page }) => {
 	await page.goto('/obras/');
-	const photos = await page.locator(`${CATALOG} > li img`).evaluateAll((images) =>
-		images.map((image) => {
-			const box = image.getBoundingClientRect();
-			return {
-				left: box.left,
-				right: box.right,
-				bottom: box.bottom,
-				shown: box.width,
-				real: Number(image.getAttribute('width'))
-			};
-		})
+	const photos = await page.locator(`${WALL} > li img`).evaluateAll((images) =>
+		images.map((image) => ({
+			shown: image.getBoundingClientRect().width,
+			real: Number(image.getAttribute('width'))
+		}))
 	);
-	const [first, second, third, fourth] = photos;
-	expect(second.left).toBeGreaterThan(first.right);
-	expect(third.left).toBeGreaterThan(second.right);
-	expect(Math.abs(first.bottom - third.bottom)).toBeLessThanOrEqual(1);
-	expect(fourth.bottom).toBeGreaterThan(first.bottom);
+	expect(photos).toHaveLength(WORKS);
 	for (const { shown, real } of photos) expect(shown).toBeLessThanOrEqual(real);
 });
 
@@ -192,7 +176,7 @@ test('a visitor opens a work from the wall and reads its label beside the photos
 
 test('a visitor opens a catalog work, moves to the next one and comes back', async ({ page }) => {
 	await page.goto('/obras/');
-	await page.locator(CATALOG).getByRole('link', { name: 'Duna bañada en peltre' }).click();
+	await page.locator(WALL).getByRole('link', { name: 'Duna bañada en peltre' }).click();
 	await expect(page).toHaveURL(/\/obras\/duna-banada-en-peltre\/$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Duna bañada en peltre');
 	await expect(page.getByText(new RegExp(`^\\d{2} / ${WORKS}$`))).toBeVisible();
@@ -242,7 +226,7 @@ test('the arrows and the arrow keys walk from one work to the next and back', as
 
 test('the walk ends at the last work', async ({ page }) => {
 	await page.goto('/obras/');
-	await page.locator(`${CATALOG} a`).last().click();
+	await page.locator(`${WALL} a`).last().click();
 	const pager = page.getByRole('navigation', { name: 'Recorrer las obras' });
 	await expect(pager.getByText(`${WORKS} / ${WORKS}`)).toBeVisible();
 	await expect(pager.locator('a[rel="next"]')).toHaveCount(0);
@@ -339,7 +323,7 @@ test('pages change at once, with nothing travelling, for visitors who ask for le
 test('every work on the works page has its own page', async ({ page }) => {
 	await page.goto('/obras/');
 	const hrefs = await page
-		.locator(`${WALL} a, ${CATALOG} a`)
+		.locator(`${WALL} a`)
 		.evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
 	expect(hrefs).toHaveLength(WORKS);
 	for (const href of hrefs) {
@@ -480,17 +464,34 @@ test('without scripts no photo of a swiped row is cut short', async ({ browser }
 	await context.close();
 });
 
-test('the unlabelled photos on the works page show three to a row', async ({ page }) => {
+test('the photos of the room and details show two to a row, the last one alone in the middle', async ({
+	page
+}) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/obras/');
-	const photos = page.locator('section[aria-labelledby="works-details"] img');
-	const tops = await photos.evaluateAll((images) =>
-		images.map((image) => Math.round(image.getBoundingClientRect().top))
+	const section = page.locator('section[aria-labelledby="works-details"]');
+	const boxes = await section.locator('img').evaluateAll((images) =>
+		images.map((image) => {
+			const box = image.getBoundingClientRect();
+			return { top: Math.round(box.top), left: box.left, width: box.width };
+		})
 	);
-	expect(tops.length).toBeGreaterThan(3);
-	expect(tops[0]).toBe(tops[1]);
-	expect(tops[1]).toBe(tops[2]);
-	expect(tops[3]).toBeGreaterThan(tops[2]);
+	expect(boxes).toHaveLength(9);
+	expect(boxes[0].top).toBe(boxes[1].top);
+	expect(boxes[2].top).toBeGreaterThan(boxes[1].top);
+	// The ninth, alone in its row, is as large as the others and in the middle of the row.
+	const last = boxes[8];
+	const grid = await section.locator('div.grid').evaluate((element) => {
+		const box = element.getBoundingClientRect();
+		return { left: box.left, width: box.width };
+	});
+	// As large as the others means half the row, less half the gap: not the half-size slip of
+	// a rule that lands on the photo inside its <picture> instead of on the grid's cell.
+	expect(boxes[0].width).toBeGreaterThan(grid.width * 0.45);
+	expect(Math.abs(last.width - boxes[0].width)).toBeLessThanOrEqual(1);
+	expect(Math.abs(last.left + last.width / 2 - (grid.left + grid.width / 2))).toBeLessThanOrEqual(
+		1
+	);
 });
 
 test('a small catalog photo is never stretched past its own size', async ({ page }) => {
@@ -1156,7 +1157,7 @@ test('every work page lets a visitor ask about that very work, by WhatsApp and b
 }) => {
 	await page.goto('/obras/');
 	const hrefs = await page
-		.locator(`${WALL} a, ${CATALOG} a`)
+		.locator(`${WALL} a`)
 		.evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));
 	expect(hrefs).toHaveLength(WORKS);
 	for (const href of hrefs) {

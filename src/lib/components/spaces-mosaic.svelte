@@ -8,10 +8,11 @@
 		/** What each photo shows, in the same order as `photos`. */
 		alts: readonly string[];
 		/**
-		 * Where each photo leads, in the same order: the page of the work it shows, or the works
-		 * page, and the name of that place, which screen readers say after the photo.
+		 * Where each photo leads, in the same order: the page of the work it shows and its name,
+		 * which screen readers say after the photo. Null for a work that is not on the site: that
+		 * photo opens nothing.
 		 */
-		links: readonly { href: string; label: string }[];
+		links: readonly ({ href: string; label: string } | null)[];
 		class?: string;
 	}
 
@@ -20,7 +21,7 @@
 	interface Placed {
 		picture: Picture;
 		alt: string;
-		link: { href: string; label: string };
+		link: { href: string; label: string } | null;
 	}
 
 	const SIZES = '(min-width: 1280px) 18rem, (min-width: 768px) 23vw, 46vw';
@@ -33,7 +34,7 @@
 			const [square, tall, wide] = [0, 1, 2].map((place): Placed => ({
 				picture: photos[trio * 3 + place],
 				alt: alts[trio * 3 + place] ?? '',
-				link: links[trio * 3 + place] ?? { href: '', label: '' }
+				link: links[trio * 3 + place] ?? null
 			}));
 			const row = Math.floor(trio / 2);
 			return {
@@ -54,19 +55,26 @@
 	On a phone the threes come one under the other; on a wider screen two sit side by side, and
 	each row starts the other way from the one above, so tall photos never stack in a column.
 	The square and wide photos keep their shape. The tall one fills the height beside them,
-	which takes a little of its ceiling and floor. Each photo opens the work it shows.
+	which takes a little of its ceiling and floor. Each photo opens the work it shows, when that
+	work is on the site.
 -->
 {#snippet photo(placed: Placed, frame: string, shape: string)}
-	<a href={placed.link.href} class={cn('group block reveal overflow-hidden', frame)}>
+	<svelte:element
+		this={placed.link ? 'a' : 'div'}
+		href={placed.link?.href}
+		class={cn('block reveal overflow-hidden', placed.link && 'group', frame)}
+	>
 		<enhanced:img
 			src={placed.picture}
 			alt={placed.alt}
 			sizes={SIZES}
 			loading="lazy"
-			class={cn(shape, CLOSER)}
+			class={cn(shape, placed.link && CLOSER)}
 		/>
-		<span class="sr-only">{placed.link.label}</span>
-	</a>
+		{#if placed.link}
+			<span class="sr-only">{placed.link.label}</span>
+		{/if}
+	</svelte:element>
 {/snippet}
 
 <div class={cn('grid gap-3 md:grid-cols-2 md:gap-6', className)}>

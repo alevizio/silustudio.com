@@ -5,12 +5,7 @@
 	import SectionHeading from '#lib/components/section-heading.svelte';
 	import Seo from '#lib/components/seo.svelte';
 	import WorksWall from '#lib/components/works-wall.svelte';
-	import {
-		IN_HOMES_PHOTOS,
-		LISTED_WORKS,
-		PHOTOGRAPHED_WORKS,
-		UNTITLED_PHOTOS
-	} from '#lib/content/images.ts';
+	import { IN_HOMES_PHOTOS, ORDERED_WORKS, UNTITLED_PHOTOS } from '#lib/content/images.ts';
 	import { SITE } from '#lib/content/site.ts';
 	import { copyFor, type Lang } from '#lib/i18n/index.ts';
 
@@ -39,9 +34,13 @@
 	<LinkButton href={CATALOG_PDF[lang]} download variant="line">{copy.catalog.pdf}</LinkButton>
 </header>
 
-<!-- Every work with a full size photo hangs here. The tiles bring their own space below. -->
+<!--
+	Every work hangs on this one wall: first those with full size photos, then those that only
+	have the small photos cut from the old PDF catalog, which hang at their own size. The tiles
+	bring their own space below.
+-->
 <WorksWall
-	works={PHOTOGRAPHED_WORKS}
+	works={ORDERED_WORKS}
 	{lang}
 	label={copy.title}
 	opensPage
@@ -60,28 +59,26 @@
 	<h2 id="works-details" class="reveal pb-6 text-label text-ink-soft uppercase">
 		{copy.details.title}
 	</h2>
-	<div class="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
+	<!--
+		Two to a row from a small tablet up, one on a phone. A last photo alone in its row sits in
+		the middle at the same size: half the row less half the gap.
+	-->
+	<div class="grid gap-3 sm:grid-cols-2 md:gap-6">
 		{#each UNTITLED_PHOTOS as picture, index (index)}
-			<enhanced:img
-				src={picture}
-				alt={copy.details.alt}
-				sizes="(min-width: 1280px) 23rem, (min-width: 768px) 30vw, 46vw"
-				loading="lazy"
-				class="h-auto w-full reveal bg-plate"
-			/>
+			<!-- The cell is the grid's item: the photo inside it comes wrapped in a <picture>. -->
+			<div
+				class="reveal sm:last:odd:col-span-2 sm:last:odd:w-[calc(50%-0.375rem)] sm:last:odd:justify-self-center md:last:odd:w-[calc(50%-0.75rem)]"
+			>
+				<enhanced:img
+					src={picture}
+					alt={copy.details.alt}
+					sizes="(min-width: 1280px) 37rem, (min-width: 640px) 46vw, 92vw"
+					loading="lazy"
+					class="h-auto w-full bg-plate"
+				/>
+			</div>
 		{/each}
 	</div>
-</section>
-
-<section aria-labelledby="works-catalog" class="mx-auto max-w-page px-gutter pb-section">
-	<SectionHeading
-		id="works-catalog"
-		label={copy.catalog.label}
-		title={copy.catalog.title(LISTED_WORKS.length)}
-		class="reveal pb-10"
-	/>
-	<!-- The catalog's own photos are small, so these hang three to a row at their real size. -->
-	<WorksWall works={LISTED_WORKS} {lang} label={copy.catalog.label} columns={3} />
 </section>
 
 <section

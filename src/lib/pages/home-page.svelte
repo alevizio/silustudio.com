@@ -20,15 +20,13 @@
 
 	const copy = $derived(copyFor(lang));
 	/**
-	 * Each photo of works in homes opens the work it shows, named for screen readers, or the
-	 * works page for a work that is not on the site.
+	 * Each photo of works in homes opens the work it shows, named for screen readers. A work
+	 * that is not on the site opens nothing, rather than a page that is not its own.
 	 */
 	const spaceLinks = $derived(
 		SPACES_WORKS.map((slug) => {
 			const work = WORKS.find((candidate) => candidate.slug === slug);
-			return work
-				? { href: workHref(lang, work.slug), label: nameOf(work, lang) }
-				: { href: pageHref(lang, 'works'), label: copy.home.works.link };
+			return work ? { href: workHref(lang, work.slug), label: nameOf(work, lang) } : null;
 		})
 	);
 </script>

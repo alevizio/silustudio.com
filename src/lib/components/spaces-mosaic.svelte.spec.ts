@@ -93,6 +93,14 @@ describe('spaces-mosaic.svelte', () => {
 		}
 	});
 
+	it('opens nothing from a photo whose work is not on the site', async () => {
+		const links = LINKS.map((link, index) => (index === 1 ? null : link));
+		render(SpacesMosaic, { photos: PHOTOS, alts: ALTS, links });
+		await expect.element(page.getByRole('img', { name: 'Alta', exact: true })).toBeInTheDocument();
+		expect(page.getByRole('link', { name: 'Alta Obra 2', exact: true }).elements()).toHaveLength(0);
+		expect(page.getByRole('link').elements()).toHaveLength(ALTS.length - 1);
+	});
+
 	it('names, for each of the artists’ photos, a work that is on the site or none', () => {
 		expect(SPACES_WORKS).toHaveLength(SPACES_PHOTOS.length);
 		const codes = new Set(WORKS.map((work) => work.slug));

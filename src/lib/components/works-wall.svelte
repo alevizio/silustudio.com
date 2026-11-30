@@ -13,34 +13,16 @@
 		lang: Lang;
 		/** Name of the list, for screen readers. */
 		label: string;
-		/**
-		 * Works to a row on a wide screen. Two for full size photos. Three for the small photos
-		 * from the catalog, which is as large as they go without being stretched.
-		 */
-		columns?: 2 | 3;
 		/** Set when the wall opens the page: its first row is then on screen and loads at once. */
 		opensPage?: boolean;
 		class?: string;
 	}
 
-	let { works, lang, label, columns = 2, opensPage = false, class: className }: Props = $props();
+	let { works, lang, label, opensPage = false, class: className }: Props = $props();
 
-	const LAYOUTS = {
-		2: {
-			grid: 'md:grid-cols-2',
-			sizes: '(min-width: 1280px) 35rem, (min-width: 768px) 45vw, 92vw',
-			// The works of a row arrive one after another, left to right.
-			stagger: 'md:even:reveal-after-1'
-		},
-		3: {
-			grid: 'sm:grid-cols-2 lg:grid-cols-3',
-			sizes: '(min-width: 1280px) 22rem, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw',
-			stagger:
-				'sm:max-lg:even:reveal-after-1 lg:[&:nth-child(3n+2)]:reveal-after-1 lg:[&:nth-child(3n)]:reveal-after-2'
-		}
-	};
-
-	const layout = $derived(LAYOUTS[columns]);
+	/** Works to a row on a wide screen. */
+	const COLUMNS = 2;
+	const SIZES = '(min-width: 1280px) 35rem, (min-width: 768px) 45vw, 92vw';
 	const hung = $derived(
 		works.flatMap((work) => {
 			const photo = photosOf(work)[0];
@@ -59,21 +41,22 @@
 	When the visitor opens a work or comes back from one, that work's photo travels between
 	its place here and its own page.
 -->
-<ul aria-label={label} class={cn('grid gap-x-gutter', layout.grid, className)}>
+<ul aria-label={label} class={cn('grid gap-x-gutter md:grid-cols-2', className)}>
 	{#each hung as { work, photo, name }, index (work.slug)}
 		{@const travels = transit.slug === work.slug}
 		<li
 			id={work.slug}
 			class={cn(
 				'group relative row-span-2 grid reveal grid-rows-subgrid gap-y-5 pb-16 md:pb-24',
-				layout.stagger
+				// The works of a row arrive one after another, left to right.
+				'md:even:reveal-after-1'
 			)}
 		>
 			<enhanced:img
 				src={photo}
 				alt={photoAlt(name, work.medium?.[lang])}
-				sizes={layout.sizes}
-				loading={travels || (opensPage && index < columns) ? 'eager' : 'lazy'}
+				sizes={SIZES}
+				loading={travels || (opensPage && index < COLUMNS) ? 'eager' : 'lazy'}
 				class={[
 					'max-h-hang max-w-full self-end justify-self-center object-contain transition-transform duration-700 ease-settle motion-safe:group-focus-within:scale-102 motion-safe:group-hover:scale-102',
 					travels && 'travelling-photo'

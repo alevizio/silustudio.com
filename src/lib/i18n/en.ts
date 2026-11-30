@@ -125,8 +125,6 @@ export const en: typeof es = {
 			]
 		},
 		catalog: {
-			label: 'Catalog',
-			title: (count: number) => `${count} more works from the catalog`,
 			pdf: 'Download the catalog (PDF)'
 		},
 		enquiry: {

@@ -68,13 +68,11 @@ describe('works-wall.svelte', () => {
 		expect(page.getByRole('listitem').elements()).toHaveLength(1);
 	});
 
-	it('hangs two works to a row unless it is asked for three', async () => {
-		render(WorksWall, { works: guijarro, lang: 'es', label: 'Obras' });
-		await expect.element(page.getByRole('list', { name: 'Obras' })).toHaveClass(/md:grid-cols-2/);
-		render(WorksWall, { works: listed, lang: 'es', label: 'Catálogo', columns: 3 });
-		await expect
-			.element(page.getByRole('list', { name: 'Catálogo' }))
-			.toHaveClass(/lg:grid-cols-3/);
+	it('hangs two works to a row, the catalog works with small photos among them', async () => {
+		render(WorksWall, { works: [...guijarro, ...listed], lang: 'es', label: 'Obras' });
+		const wall = page.getByRole('list', { name: 'Obras' });
+		await expect.element(wall).toHaveClass(/md:grid-cols-2/);
+		expect(wall.getByRole('listitem').elements()).toHaveLength(guijarro.length + listed.length);
 	});
 
 	it('lets a link point at a work on the wall', async () => {

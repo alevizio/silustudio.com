@@ -136,8 +136,6 @@ export const es = {
 			]
 		},
 		catalog: {
-			label: 'Catálogo',
-			title: (count: number) => `${count} obras más del catálogo`,
 			pdf: 'Descargar el catálogo (PDF)'
 		},
 		enquiry: {
