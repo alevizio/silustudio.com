@@ -23,11 +23,11 @@ describe('work-label.svelte', () => {
 	it('shows no tag until a status is known, then shows it over the title', async () => {
 		const bare = render(WorkLabel, { lang: 'es', work: { ...duna, status: undefined } });
 		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
-		expect(bare.container.textContent).not.toMatch(/En la galería|Vendida|Reservada|Disponible/);
+		expect(bare.container.textContent).not.toMatch(/Vendida|Reservada|Disponible/);
 		bare.unmount();
 
-		const tagged = render(WorkLabel, { lang: 'es', work: { ...duna, status: 'onView' } });
-		const tag = page.getByText('En la galería');
+		const tagged = render(WorkLabel, { lang: 'es', work: { ...duna, status: 'reserved' } });
+		const tag = page.getByText('Reservada');
 		await expect.element(tag).toBeVisible();
 		const heading = tagged.container.querySelector('h1');
 		// The tag comes before the title, in the page and for a screen reader.

@@ -20,10 +20,9 @@ import {
 import { SHEET_ROWS } from './works.sheet.ts';
 
 const ASSETS = 'src/lib/assets';
-const STATUSES = ['onView', 'available', 'reserved', 'sold'];
+const STATUSES = ['available', 'reserved', 'sold'];
 /** The sheet's words for each tag, as the "Estado" column offers them. */
 const TAGS: Record<string, string> = {
-	'En la galería': 'onView',
 	Disponible: 'available',
 	Reservada: 'reserved',
 	Vendida: 'sold'
@@ -85,11 +84,11 @@ describe('SAMPLE_STATUSES', () => {
 		else expect(Object.keys(SAMPLE_STATUSES).length).toBeGreaterThan(0);
 	});
 
-	it('names real works, and shows both a work in the gallery and a sold one', () => {
+	it('names real works, and shows both a work for sale and a sold one', () => {
 		const samples = Object.entries(SAMPLE_STATUSES);
 		expect(samples.filter(([slug, status]) => findWork(slug)?.status === status)).toEqual(samples);
 		if (!SITE.launched) {
-			expect(Object.values(SAMPLE_STATUSES)).toEqual(expect.arrayContaining(['onView', 'sold']));
+			expect(Object.values(SAMPLE_STATUSES)).toEqual(expect.arrayContaining(['available', 'sold']));
 		}
 	});
 

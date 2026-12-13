@@ -56,7 +56,7 @@ const COLUMNS = {
 	inPdf: 'En el PDF',
 	photos: 'Fotos en Google Drive'
 };
-const TAGS = ['En la galería', 'Disponible', 'Reservada', 'Vendida'];
+const TAGS = ['Disponible', 'Reservada', 'Vendida'];
 const TICKED = ['TRUE', 'VERDADERO', 'SÍ', 'SI'];
 const CODE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const UNTITLED = /^obra-\d+$/;
@@ -558,7 +558,7 @@ function buildPublishTab(book) {
 			[
 				'Fotos: en su carpeta de Drive, en el orden en que se ven (01, 02, 03). La primera es la que cuelga en la pared. Para cambiarlas, cambiá las fotos de la carpeta.'
 			],
-			['Vendida, reservada o en la galería: la columna Estado.'],
+			['Vendida, reservada o disponible: la columna Estado.'],
 			['Sacar una obra de la web: destildá «En la web». No borres la fila.'],
 			['No cambies el Código de una obra que ya está en la web: es su dirección.'],
 			[

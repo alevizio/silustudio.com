@@ -73,7 +73,7 @@ describe('work-page.svelte', () => {
 	it('leaves the tag out until a status is known, then shows it', async () => {
 		const { container, unmount } = render(WorkPage, { lang: 'es', work: duna });
 		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
-		expect(container.textContent).not.toMatch(/En la galería|Vendida|Reservada|Disponible/);
+		expect(container.textContent).not.toMatch(/Vendida|Reservada|Disponible/);
 		unmount();
 		render(WorkPage, { lang: 'es', work: { ...duna, status: 'reserved' } });
 		await expect.element(page.getByText('Reservada')).toBeVisible();

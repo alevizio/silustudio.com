@@ -6,8 +6,8 @@ import { SHEET_ROWS } from './works.sheet.ts';
 
 export type Localized = Record<Lang, string>;
 
-/** `onView` is a work that hangs in the gallery today. The others say whether it can be bought. */
-export type WorkStatus = 'onView' | 'available' | 'reserved' | 'sold';
+/** Whether a work can be bought. ("En la galería" was dropped by the artists, 13 Dec 2026.) */
+export type WorkStatus = 'available' | 'reserved' | 'sold';
 
 interface WorkBase {
 	/** Last part of the work's address, and the name of its photo folder in assets/works. */
@@ -61,7 +61,6 @@ export interface CatalogWork extends TitledWork {
 
 /** The sheet's words for each tag. */
 const STATUSES: Readonly<Record<string, WorkStatus>> = {
-	'En la galería': 'onView',
 	Vendida: 'sold',
 	Reservada: 'reserved',
 	Disponible: 'available'
@@ -93,11 +92,11 @@ export const dimensionsInEnglish = (spanish: string): string =>
 export const SAMPLE_STATUSES: Readonly<Record<string, WorkStatus>> = SITE.launched
 	? {}
 	: {
-			guijarro: 'onView',
+			guijarro: 'available',
 			'impronta-humana': 'sold',
-			supraconciencia: 'onView',
+			supraconciencia: 'reserved',
 			'resplandor-circular': 'sold',
-			reencause: 'onView'
+			reencause: 'available'
 		};
 
 /** A row of the sheet as a work. A tag from the sheet always wins over a sample one. */

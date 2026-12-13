@@ -38,7 +38,7 @@ const COLUMNS = {
 	inPdf: 'En el PDF'
 } as const;
 
-const STATUSES = ['', 'En la galería', 'Vendida', 'Reservada', 'Disponible'];
+const STATUSES = ['', 'Vendida', 'Reservada', 'Disponible'];
 /**
  * What a tick box says in the published sheet, in English and in Spanish, and the words the
  * first version of the sheet used.

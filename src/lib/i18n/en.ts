@@ -135,7 +135,6 @@ export const en: typeof es = {
 		reference: (ref: number) => `Work ${ref}`,
 		photoAlt: (name: string, medium?: string) => (medium ? `${name}. ${medium}.` : `${name}.`),
 		status: {
-			onView: 'On view at the gallery',
 			available: 'Available',
 			reserved: 'Reserved',
 			sold: 'Sold'

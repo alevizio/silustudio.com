@@ -4,12 +4,10 @@ import { render } from 'vitest-browser-svelte';
 import type { WorkStatus as WorkStatusName } from '#lib/content/works.ts';
 import WorkStatus from './work-status.svelte';
 
-const STATUSES: WorkStatusName[] = ['onView', 'available', 'reserved', 'sold'];
+const STATUSES: WorkStatusName[] = ['available', 'reserved', 'sold'];
 
 describe('work-status.svelte', () => {
 	it('names each status in Spanish', async () => {
-		render(WorkStatus, { status: 'onView', lang: 'es' });
-		await expect.element(page.getByText('En la galería')).toBeVisible();
 		render(WorkStatus, { status: 'available', lang: 'es' });
 		await expect.element(page.getByText('Disponible')).toBeVisible();
 		render(WorkStatus, { status: 'reserved', lang: 'es' });
@@ -21,8 +19,8 @@ describe('work-status.svelte', () => {
 	it('names each status in English', async () => {
 		render(WorkStatus, { status: 'sold', lang: 'en' });
 		await expect.element(page.getByText('Sold')).toBeVisible();
-		render(WorkStatus, { status: 'onView', lang: 'en' });
-		await expect.element(page.getByText('On view at the gallery')).toBeVisible();
+		render(WorkStatus, { status: 'available', lang: 'en' });
+		await expect.element(page.getByText('Available')).toBeVisible();
 	});
 
 	it('says the status in words and nothing else: no dot, no icon', async () => {

@@ -147,7 +147,6 @@ export const es = {
 		reference: (ref: number) => `Obra ${ref}`,
 		photoAlt: (name: string, medium?: string) => (medium ? `${name}. ${medium}.` : `${name}.`),
 		status: {
-			onView: 'En la galería',
 			available: 'Disponible',
 			reserved: 'Reservada',
 			sold: 'Vendida'

@@ -10,7 +10,7 @@
  *   npm run catalog -- --only guijarro,cause  just these works (for a quick look)
  *
  * It shows every work the sheet marks "En el PDF" that has full size photos, in the order of
- * the works page. Tags (sold, in the gallery) are left out: a PDF gets passed around, and a tag
+ * the works page. Tags (sold, reserved) are left out: a PDF gets passed around, and a tag
  * in it would go out of date. Every build runs this first (npm run build), so the catalogs on
  * the site always match the works.
  */

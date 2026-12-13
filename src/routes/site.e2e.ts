@@ -809,7 +809,7 @@ test('a work on the wall comes a hair closer under the pointer', async ({ page }
 test('now the site is live, no work carries a tag: the samples left with the preview', async ({
 	page
 }) => {
-	const TAG = /^(En la galería|Disponible|Reservada|Vendida)$/;
+	const TAG = /^(Disponible|Reservada|Vendida)$/;
 	await page.goto('/obras/');
 	await expect(page.getByRole('main').getByText(TAG)).toHaveCount(0);
 	// Resplandor circular carried the sample "Vendida".
