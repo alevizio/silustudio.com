@@ -5,7 +5,6 @@
 	import SiteFooter from '#lib/components/site-footer.svelte';
 	import SiteHeader from '#lib/components/site-header.svelte';
 	import VisitBand from '#lib/components/visit-band.svelte';
-	import WallLight from '#lib/components/wall-light.svelte';
 	import { transitionPages } from '#lib/motion/page-transition.ts';
 	import { watchReveals } from '#lib/motion/reveal.ts';
 	import { copyFor, langFromPath, pageFromPath } from '#lib/i18n/index.ts';
@@ -42,8 +41,6 @@
 >
 	{copyFor(lang).nav.skip}
 </a>
-
-<WallLight />
 
 <SiteHeader {lang} {current} {pathname} />
 

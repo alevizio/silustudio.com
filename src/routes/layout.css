@@ -49,16 +49,6 @@
 	--spacing-photo: 92svh; /* tallest a photo shows on a work's page, so the whole work fits the screen */
 	--spacing-label: 18rem; /* width of the label beside a work's photos: just enough for its lines and button */
 	--spacing-hero: 60svh; /* tallest the home page's opening photo gets, so the way there stays in view */
-	--spacing-overscan: 22%; /* how far the wall light reaches past the screen, so its motion never shows an edge */
-	--opacity-wall-light: 6%; /* strength of the daylight on the wall: barely there */
-
-	/* How the wall light moves as the visitor scrolls: how far, and over how many screens it swings there and back. */
-	--wall-light-slide: 8%;
-	--wall-light-slide-screens: 4;
-	--wall-light-turn: 3deg;
-	--wall-light-turn-screens: 5.5;
-	--wall-light-sway: 5deg;
-	--wall-light-sway-screens: 2;
 
 	/*
 	 * Motion for text and photos: slow and soft, the way one walks through a gallery.
@@ -243,50 +233,6 @@
 	from {
 		opacity: 0;
 		scale: 0.3;
-	}
-}
-
-/*
- * Daylight on the wall (wall-light.svelte). It comes in from the right and is gone about
- * three quarters of the way across, so the left of the page stays clean.
- */
-@utility mask-wall-light {
-	mask-image: linear-gradient(to left, black 12%, transparent 78%);
-}
-
-/*
- * The light moves as the visitor scrolls, the way it does on a wall over an afternoon.
- * wall-light.svelte writes how many screens have been scrolled in --wall-light-screens, and
- * each motion here swings gently there and back over its own number of screens, so together
- * they never quite repeat. Only position and angle change, which costs the browser nothing.
- * When the visitor asks for less motion, the light stays still.
- */
-/* The pergola's shadow turns about its middle, which keeps its corners from swinging far. */
-@utility wall-light-slats {
-	@media (prefers-reduced-motion: no-preference) {
-		translate: 0
-			calc(
-				sin(var(--wall-light-screens, 0) * 1turn / var(--wall-light-slide-screens)) *
-					var(--wall-light-slide)
-			);
-		rotate: calc(
-			sin(var(--wall-light-screens, 0) * 1turn / var(--wall-light-turn-screens)) *
-				var(--wall-light-turn)
-		);
-		will-change: translate, rotate;
-	}
-}
-
-@utility wall-light-fronds {
-	/* The fronds sway about the foot of the plant. */
-	transform-origin: bottom right;
-
-	@media (prefers-reduced-motion: no-preference) {
-		rotate: calc(
-			sin(var(--wall-light-screens, 0) * 1turn / var(--wall-light-sway-screens)) *
-				var(--wall-light-sway)
-		);
-		will-change: rotate;
 	}
 }
 
