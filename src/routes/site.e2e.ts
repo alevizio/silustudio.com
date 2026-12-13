@@ -1067,6 +1067,20 @@ test("the sitemap lists every page once, in both languages, with the works' phot
 	expect(robots).toContain('Sitemap: https://www.silustudio.com/sitemap.xml');
 });
 
+test('each work has a small photo at a stable address, for the Google Sheet to show', async ({
+	page
+}) => {
+	// One with its own photos, one with only the small catalog photo.
+	for (const slug of ['guijarro', 'duna-banada-en-peltre']) {
+		const response = await page.request.get(`/obras/${slug}/foto.jpg`);
+		expect(response.status(), slug).toBe(200);
+		expect(response.headers()['content-type'], slug).toContain('image/jpeg');
+		const size = (await response.body()).length;
+		expect(size, slug).toBeGreaterThan(5_000);
+		expect(size, slug).toBeLessThan(150_000);
+	}
+});
+
 test('the page where the artists publish is kept from search engines and from the sitemap', async ({
 	page
 }) => {
