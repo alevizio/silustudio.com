@@ -104,7 +104,6 @@ export const en: typeof es = {
 	},
 	works: {
 		title: 'Works',
-		lead: 'Reliefs and sculptures by Silvestre Jacobi and Lucila Dickinson.',
 		details: {
 			title: 'In the room and up close',
 			alt: 'A work by Silu photographed in the gallery.'

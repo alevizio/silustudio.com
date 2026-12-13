@@ -26,10 +26,7 @@
 <header
 	class="mx-auto flex max-w-page flex-col items-start gap-8 px-gutter pt-6 pb-12 motion-safe:animate-arrive md:flex-row md:items-end md:justify-between md:pt-12 md:pb-16"
 >
-	<div>
-		<h1 class="font-serif text-display font-light">{copy.title}</h1>
-		<p class="max-w-prose pt-4 font-serif text-lead text-ink-soft">{copy.lead}</p>
-	</div>
+	<h1 class="font-serif text-display font-light">{copy.title}</h1>
 	<!-- The catalog is made from these same works (npm run catalog), so it never falls behind. -->
 	<LinkButton href={CATALOG_PDF[lang]} download variant="line">{copy.catalog.pdf}</LinkButton>
 </header>

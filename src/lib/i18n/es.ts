@@ -114,7 +114,6 @@ export const es = {
 	},
 	works: {
 		title: 'Obras',
-		lead: 'Relieves y esculturas de Silvestre Jacobi y Lucila Dickinson.',
 		details: {
 			title: 'En sala y en detalle',
 			alt: 'Obra de Silu fotografiada en la galería.'
