@@ -9,22 +9,12 @@ import type { SheetRow } from './sheet-row.ts';
 
 export const SHEET_ROWS: readonly SheetRow[] = [
 	{
-		"code": "guijarro",
-		"title": "Guijarro",
-		"medium": "Madera tallada revestida en arena",
-		"mediumEn": "Carved wood coated in sand",
-		"dimensions": "Tamaños varios",
-		"status": "",
-		"onSite": true,
-		"inPdf": true
-	},
-	{
 		"code": "impronta-humana",
 		"title": "Impronta humana",
 		"medium": "Piedra caliza tallada y pulida",
 		"mediumEn": "Carved and polished limestone",
 		"dimensions": "30 × 25 × 5 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -34,7 +24,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Estructura de fibra natural de bambú revestido en arena",
 		"mediumEn": "Natural bamboo fibre structure coated in sand",
 		"dimensions": "120 cm de diámetro × 8 cm de profundidad",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -44,7 +34,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Relieve con tela punzada endurecida con resina y fibra de vidrio sobre madera, pátina con polvos de óxidos y minerales",
 		"mediumEn": "Relief in needle-punched fabric hardened with resin and fibreglass on wood, with a patina of oxide and mineral powders",
 		"dimensions": "200 × 80 × 13 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -54,7 +44,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Relieve con tela punzada endurecida con resina y fibra de vidrio sobre madera, revestido con monolítico liviano",
 		"mediumEn": "Relief in needle-punched fabric hardened with resin and fibreglass on wood, coated in lightweight monolithic render",
 		"dimensions": "220 × 90 × 22 cm",
-		"status": "",
+		"status": "Vendida",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -64,7 +54,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Relieve con tela punzada endurecida con resina y fibra de vidrio sobre madera, revestido con arena",
 		"mediumEn": "Relief in needle-punched fabric hardened with resin and fibreglass on wood, coated in sand",
 		"dimensions": "2 piezas · 225 × 90 × 18 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -115,8 +105,8 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"mediumEn": "Metal and rubber hardened with resin and fibreglass, coated in ground quartz",
 		"dimensions": "100 cm de diámetro × 9 cm de profundidad",
 		"status": "",
-		"onSite": true,
-		"inPdf": true
+		"onSite": false,
+		"inPdf": false
 	},
 	{
 		"code": "paso-del-tiempo",
@@ -154,7 +144,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Relieve con tela punzada endurecida con resina y fibra de vidrio sobre madera. Pátina con polvo de óxidos y minerales",
 		"mediumEn": "Relief in needle-punched fabric hardened with resin and fibreglass on wood, with a patina of oxide and mineral powder",
 		"dimensions": "155 × 90 × 15 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -164,9 +154,9 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Relieve con tela punzada endurecida con resina y fibra de vidrio sobre madera, revestido con arena",
 		"mediumEn": "Relief in needle-punched fabric hardened with resin and fibreglass on wood, coated in sand",
 		"dimensions": "2 piezas · 165 × 80 × 12 cm",
-		"status": "",
-		"onSite": true,
-		"inPdf": true
+		"status": "Vendida",
+		"onSite": false,
+		"inPdf": false
 	},
 	{
 		"code": "intersecciones",
@@ -205,8 +195,8 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"mediumEn": "",
 		"dimensions": "",
 		"status": "",
-		"onSite": true,
-		"inPdf": true
+		"onSite": false,
+		"inPdf": false
 	},
 	{
 		"code": "pables",
@@ -253,8 +243,8 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"title": "Azul profundo",
 		"medium": "Escultura endurecida con resina y revestida en cuarzo teñido con planta de índigo color azul",
 		"mediumEn": "Resin-hardened sculpture coated in quartz dyed blue with the indigo plant",
-		"dimensions": "60 × 50 × 12 cm",
-		"status": "",
+		"dimensions": "50 × 70 × 12 cm",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -430,11 +420,11 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 	},
 	{
 		"code": "obra-40",
-		"title": "",
-		"medium": "",
-		"mediumEn": "",
+		"title": "Trazo 1",
+		"medium": "arena",
+		"mediumEn": "sand",
 		"dimensions": "",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -461,10 +451,10 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 	{
 		"code": "obra-44",
 		"title": "",
-		"medium": "",
+		"medium": "Soporte",
 		"mediumEn": "",
 		"dimensions": "",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -481,30 +471,30 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 	{
 		"code": "obra-46",
 		"title": "",
-		"medium": "",
-		"mediumEn": "",
-		"dimensions": "",
-		"status": "",
+		"medium": "Soporte de metal y goma rigidizado con resina y fibra de vidrio, revestido en polvo de Cuarzo",
+		"mediumEn": "Metal and rubber support, stiffened with resin and fiberglass, and coated with quartz powder",
+		"dimensions": "145cm x 80cm x 10cm",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
 	{
 		"code": "obra-47",
 		"title": "",
-		"medium": "",
-		"mediumEn": "",
-		"dimensions": "",
-		"status": "",
+		"medium": "Soporte de metal y goma endurecido con resina y fibra de vidrio, revestida en Marmol Molido",
+		"mediumEn": "Metal and rubber support, hardened with resin and fiberglass, and coated in crushed marble",
+		"dimensions": "227cm x 50cm x 10cm",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
 	{
 		"code": "obra-48",
 		"title": "",
-		"medium": "",
+		"medium": "Escultura Diptico de Hierro y Teca",
 		"mediumEn": "",
-		"dimensions": "",
-		"status": "",
+		"dimensions": "202cm x 140cm x 40cm",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -554,9 +544,9 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "",
 		"mediumEn": "",
 		"dimensions": "",
-		"status": "",
-		"onSite": true,
-		"inPdf": true
+		"status": "Vendida",
+		"onSite": false,
+		"inPdf": false
 	},
 	{
 		"code": "obra-54",
