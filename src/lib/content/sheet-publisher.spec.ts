@@ -316,6 +316,27 @@ describe('rowsForSite', () => {
 		expect(Object.keys(site[0])).toEqual(Object.keys(SHEET_ROWS[0]));
 	});
 
+	it('keeps a work as the site has it when the problem is its Código, as in "Guijarro" (20 Dec 2026)', () => {
+		const rows = [
+			row(2, { code: 'Guijarro', title: 'Guijarro', status: 'Disponible' }),
+			row(3, { code: 'obra-41' })
+		];
+		const site = publisher.rowsForSite(rows, { 2: ['…'] }, today);
+		expect(site.map((work) => [work.code, work.status])).toEqual([
+			['guijarro', ''],
+			['obra-41', '']
+		]);
+	});
+
+	it('leaves a work to the row that has its Código, not to a row whose Código is the problem', () => {
+		const rows = [
+			row(2, { code: 'Guijarro', title: 'Guijarro' }),
+			row(3, { code: 'guijarro', title: 'Guijarro', status: 'Vendida' })
+		];
+		const site = publisher.rowsForSite(rows, { 2: ['…'] }, today);
+		expect(site.map((work) => [work.code, work.status])).toEqual([['guijarro', 'Vendida']]);
+	});
+
 	it('tells what is new, what changed and what left the sheet', () => {
 		const after = [
 			today[0],

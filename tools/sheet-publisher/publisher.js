@@ -277,10 +277,17 @@ const siteRow = (row) => ({
  */
 const rowsForSite = (rows, blocking, before) => {
 	const today = new Map(before.map((row) => [row.code, row]));
+	const inSheet = new Set(rows.map((row) => row.code));
+	// When the Código itself is the problem ("Guijarro"), the work is the one under the Código
+	// written properly ("guijarro"), unless another row has that one.
+	const asToday = (row) => {
+		const proper = codeFromTitle(row.code);
+		return today.get(row.code) ?? (inSheet.has(proper) ? undefined : today.get(proper));
+	};
 	const kept = [];
 	const seen = new Set();
 	for (const row of rows) {
-		const next = blocking[row.line] ? today.get(row.code) : siteRow(row);
+		const next = blocking[row.line] ? asToday(row) : siteRow(row);
 		if (next && !seen.has(next.code)) {
 			kept.push(next);
 			seen.add(next.code);
