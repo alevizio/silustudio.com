@@ -9,6 +9,16 @@ import type { SheetRow } from './sheet-row.ts';
 
 export const SHEET_ROWS: readonly SheetRow[] = [
 	{
+		"code": "guijarro",
+		"title": "Guijarro",
+		"medium": "Madera tallada revestida en arena",
+		"mediumEn": "Carved wood coated in sand",
+		"dimensions": "Tamaños varios",
+		"status": "Disponible",
+		"onSite": true,
+		"inPdf": true
+	},
+	{
 		"code": "impronta-humana",
 		"title": "Impronta humana",
 		"medium": "Piedra caliza tallada y pulida",
