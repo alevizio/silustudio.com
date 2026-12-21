@@ -84,7 +84,12 @@ export const parseCsv = (text: string): string[][] => {
  * problem found, each with the number of its row in the sheet.
  */
 export const worksFromSheet = (table: string[][]): SheetRow[] => {
-	const [headings = [], ...lines] = table;
+	// The headings are the first row with «Código»: the row "Publicar en la web" sits above them.
+	const top = Math.max(
+		0,
+		table.findIndex((row) => row.some((cell) => cell.trim() === COLUMNS.code))
+	);
+	const [headings = [], ...lines] = table.slice(top);
 	const problems: string[] = [];
 	const column = Object.fromEntries(
 		Object.entries(COLUMNS).map(([key, heading]) => {
@@ -98,7 +103,7 @@ export const worksFromSheet = (table: string[][]): SheetRow[] => {
 	const works: SheetRow[] = [];
 	const seen = new Set<string>();
 	for (const [index, line] of lines.entries()) {
-		const at = `Row ${index + 2}`;
+		const at = `Row ${top + index + 2}`;
 		const cell = (key: keyof typeof COLUMNS): string => (line[column[key]] ?? '').trim();
 		const code = cell('code');
 		// An empty row is not a work, and neither is one that only has boxes nobody ticked.

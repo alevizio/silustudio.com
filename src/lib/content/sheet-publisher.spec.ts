@@ -66,6 +66,7 @@ interface Publisher {
 	passwordKey: (typed: string) => string;
 	hexOf: (bytes: number[]) => string;
 	sameText: (a: unknown, b: unknown) => boolean;
+	buttonText: (cells: Record<'state' | 'when' | 'changed' | 'problems', string>) => string;
 }
 
 const SCRIPT = 'tools/sheet-publisher/publisher.js';
@@ -75,7 +76,8 @@ vm.runInContext(readFileSync(SCRIPT, 'utf8'), context, { filename: SCRIPT });
 const publisher: Publisher = vm.runInContext(
 	`({ COLUMNS, readRows, fillCodes, problemsOf, rowsForSite, differences, sheetFile, readSheetFile,
 		catalogCodes, photoPlan, photoName, inOrder, sizedThumbnail, folderIdOf, linkOf, codeFromTitle,
-		summary, commitMessage, parseRequest, statusOf, passwordFrom, passwordKey, hexOf, sameText })`,
+		summary, commitMessage, parseRequest, statusOf, passwordFrom, passwordKey, hexOf, sameText,
+		buttonText })`,
 	context
 );
 
@@ -158,6 +160,18 @@ describe('readRows', () => {
 			row(4, { code: 'obra-41', inPdf: true, photos: FOLDER })
 		]);
 		expect(JSON.stringify(rows)).not.toMatch(/USD|Cliente/);
+	});
+
+	it('reads the headings under the row "Publicar en la web", and numbers the rows as the sheet does', () => {
+		const rows = publisher.readRows(
+			[
+				[false, 'Publicar en la web', '', 'Listo: ya está en la web. (21/12/2026 14:28)'],
+				HEADINGS,
+				line({ Código: 'guijarro', Título: 'Guijarro', 'En la web': true })
+			],
+			[FOLDER]
+		);
+		expect(rows).toEqual([row(3, { code: 'guijarro', title: 'Guijarro', photos: FOLDER })]);
 	});
 
 	it('refuses a sheet that lost one of its columns, and names it', () => {
@@ -403,6 +417,32 @@ describe('photos', () => {
 		expect(
 			publisher.sizedThumbnail('https://lh3.googleusercontent.com/drive-storage/AJQ=s220')
 		).toBe('https://lh3.googleusercontent.com/drive-storage/AJQ=s2250');
+	});
+});
+
+describe('the row "Publicar en la web"', () => {
+	it('says how the last publication went, when, and what changed', () => {
+		expect(
+			publisher.buttonText({
+				state: 'Listo: ya está en la web.',
+				when: '21/12/2026 14:28',
+				changed: 'Nuevas: Guijarro.',
+				problems: 'Nada.'
+			})
+		).toBe('Listo: ya está en la web. (21/12/2026 14:28)\nNuevas: Guijarro.');
+	});
+
+	it('names each row to fix', () => {
+		expect(
+			publisher.buttonText({
+				state: 'Leyendo la hoja…',
+				when: '',
+				changed: '',
+				problems: 'Fila 2 (Guijarro): falta la Técnica.\nFila 5: falta el Título.'
+			})
+		).toBe(
+			'Leyendo la hoja…\nPara revisar: Fila 2 (Guijarro): falta la Técnica.\nPara revisar: Fila 5: falta el Título.'
+		);
 	});
 });
 

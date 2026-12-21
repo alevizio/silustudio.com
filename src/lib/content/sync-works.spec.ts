@@ -93,6 +93,12 @@ describe('worksFromSheet', () => {
 		expect(JSON.stringify(works)).not.toContain('9000');
 	});
 
+	it('finds the headings under the row "Publicar en la web", and numbers the rows as the sheet does', () => {
+		const sheet = [['FALSE', 'Publicar en la web', '', 'Listo'], HEADINGS, row('guijarro', '')];
+		expect(() => worksFromSheet(sheet)).toThrow('Row 3');
+		expect(worksFromSheet([sheet[0], HEADINGS, row('guijarro', 'Guijarro')])).toHaveLength(1);
+	});
+
 	it('skips empty rows, and rows made ready for new works with only empty tick boxes', () => {
 		const works = worksFromSheet([
 			HEADINGS,

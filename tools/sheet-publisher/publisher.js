@@ -6,11 +6,13 @@
  * the site's deploy (.github/workflows/deploy.yml), which checks the works, rebuilds the two PDF
  * catalogs and publishes the site, in about twenty minutes.
  *
- * The artists publish when they choose to, never by themselves: from the page
- * silustudio.com/actualizar, with its password, or from the sheet, with the menu "Web" or the tick
- * box "Publicar ahora" of the tab "Publicar". The page and the tab say, in Spanish, how the last
- * publication went and which rows need fixing. The page reaches this script as a web app
- * (`doPost`).
+ * The artists publish when they choose to, never by themselves: with the tick box "Publicar en la
+ * web" on top of the tab "Obras" (Ale, 21 Dec 2026), so they never leave the tab they write in.
+ * The tick box runs this script as its owner, so Google never asks them for permission, and it
+ * works in the Sheets app on a phone. The tick box "Publicar ahora" of the tab "Publicar" and the
+ * page silustudio.com/actualizar, with its password, publish too. The row of the tick box and the
+ * tab "Publicar" say, in Spanish, how the last publication went and which rows need fixing. The
+ * page reaches this script as a web app (`doPost`).
  *
  * Safe by design:
  * - Only the public columns leave the sheet. Precio and Notas never do.
@@ -63,6 +65,9 @@ const UNTITLED = /^obra-\d+$/;
 
 /** The cells of the tab "Publicar". */
 const CELLS = { publishNow: 'B4', state: 'B5', when: 'B6', changed: 'B7', problems: 'B8' };
+/** The row on top of "Obras", above its headings: the tick box, its name, and how it went. */
+const BUTTON = { box: 'A1', name: 'B1:C1', status: 'D1:H1' };
+const BUTTON_NAME = 'Publicar en la web';
 
 /** A cell's text, without spaces around it or doubled inside it. */
 const tidy = (value) =>
@@ -99,6 +104,18 @@ const statusOf = (cells, phase) => ({
 		.map(tidy)
 		.filter((line) => line && line !== 'Nada.')
 });
+
+/** What the row of the tick box "Publicar en la web" says: the tab "Publicar" in a few lines. */
+const buttonText = (cells) => {
+	const { state, when, changed, problems } = statusOf(cells);
+	return [
+		when ? `${state} (${when})` : state,
+		changed,
+		...problems.map((problem) => `Para revisar: ${problem}`)
+	]
+		.filter(Boolean)
+		.join('\n');
+};
 
 /** Letters and digits no one takes for one another (no l, o, 0 or 1): thirty-two of them. */
 const PASSWORD_LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -162,12 +179,23 @@ const folderIdOf = (address) => {
 };
 
 /**
+ * Where the headings of the tab "Obras" are, from 0: the first row with the heading «Código».
+ * The row of the tick box "Publicar en la web" sits above them.
+ */
+const headingsRow = (values) =>
+	Math.max(
+		0,
+		values.findIndex((cells) => cells.some((cell) => tidy(cell) === COLUMNS.code))
+	);
+
+/**
  * The works of the tab "Obras", each with the number of its row in the sheet. `values` are the
- * tab's cells, headings first. `links` are the addresses in the photos column, one per row.
+ * tab's cells. `links` are the addresses in the photos column, one per row under the headings.
  * A row with nothing in it, or only a date, is not a work.
  */
 const readRows = (values, links) => {
-	const [headings = [], ...lines] = values;
+	const top = headingsRow(values);
+	const [headings = [], ...lines] = values.slice(top);
 	const at = {};
 	const missing = [];
 	for (const [key, heading] of Object.entries(COLUMNS)) {
@@ -179,7 +207,7 @@ const readRows = (values, links) => {
 	}
 	return lines
 		.map((line, index) => ({
-			line: index + 2,
+			line: top + index + 2,
 			code: tidy(line[at.code]),
 			title: tidy(line[at.title]),
 			medium: label(line[at.medium]),
@@ -402,12 +430,13 @@ class Friendly extends Error {}
  * Apps Script. Everything below talks to Google and GitHub, and is tested by publishing.
  * ------------------------------------------------------------------------------------- */
 
-/** The sheet's own menu, for setting it up. The artists never need it. */
+/**
+ * The sheet's own menu, for setting it up. The artists never need it: a menu runs the script as
+ * whoever clicks it, so Google would first ask them for permission. They publish with the tick box.
+ */
 function onOpen() {
 	SpreadsheetApp.getUi()
 		.createMenu('Web')
-		.addItem('Publicar ahora', 'publishNow')
-		.addSeparator()
 		.addItem('Conectar con GitHub…', 'connectGitHub')
 		.addItem('Activar la publicación', 'setUp')
 		.addItem('Nueva contraseña para la página…', 'newPagePassword')
@@ -426,19 +455,45 @@ function spreadsheet() {
 }
 
 /**
- * Builds the tab "Publicar" and starts the trigger of its tick box. Run once, from the menu
- * "Web". The sheet never publishes by itself (Ale, 30 Nov 2026): run again, this also removes the
- * hourly trigger an earlier version started.
+ * Builds the tab "Publicar" and the row "Publicar en la web" on top of "Obras", and starts the
+ * trigger of their tick boxes. Run once, from the menu "Web". The sheet never publishes by itself
+ * (Ale, 30 Nov and 21 Dec 2026): run again, this also removes the hourly trigger an earlier
+ * version started.
  */
 function setUp() {
 	const book = SpreadsheetApp.getActive();
 	PropertiesService.getScriptProperties().setProperty('sheet', book.getId());
 	buildPublishTab(book);
+	buildButton(book);
 	for (const trigger of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(trigger);
 	ScriptApp.newTrigger('handleEdit').forSpreadsheet(book).onEdit().create();
 	SpreadsheetApp.getUi().alert(
-		'Listo: se publica con el botón de la página Actualizar, con el menú «Web» o con la casilla «Publicar ahora» de la pestaña «Publicar».'
+		`Listo: se publica con la casilla «${BUTTON_NAME}», arriba de todo en la pestaña «${WORKS_TAB}».`
 	);
+}
+
+/**
+ * Puts the row "Publicar en la web" on top of "Obras", above its headings, and keeps both rows in
+ * view while the tab scrolls. When the row is already there, only its look is set again.
+ */
+function buildButton(book) {
+	const sheet = book.getSheetByName(WORKS_TAB);
+	if (!sheet) return;
+	if (tidy(sheet.getRange(BUTTON.name).getValue()) !== BUTTON_NAME) sheet.insertRowBefore(1);
+	sheet
+		.getRange(1, 1, 1, sheet.getMaxColumns())
+		.breakApart()
+		.clear()
+		.clearDataValidations()
+		.setBackground('#efe9dd')
+		.setFontColor('#23211e')
+		.setVerticalAlignment('middle');
+	sheet.getRange(BUTTON.box).insertCheckboxes().setHorizontalAlignment('center').setFontSize(14);
+	sheet.getRange(BUTTON.name).merge().setValue(BUTTON_NAME).setFontWeight('bold').setFontSize(12);
+	sheet.getRange(BUTTON.status).merge().setWrap(true).setFontSize(10);
+	sheet.setRowHeight(1, 44);
+	sheet.setFrozenRows(headingsRow(sheet.getDataRange().getValues()) + 1);
+	showOnButton(book.getSheetByName(PUBLISH_TAB));
 }
 
 /** Keeps the GitHub token in the script's settings, after checking that it opens the repository. */
@@ -515,15 +570,19 @@ function doPost(event) {
 		return answer({ ok: false, error: 'password' });
 	}
 	if (request.action === 'publish') publish();
-	const tab = spreadsheet().getSheetByName(PUBLISH_TAB);
-	const cells = Object.fromEntries(
+	const cells = statusCells(spreadsheet().getSheetByName(PUBLISH_TAB));
+	const phase = PropertiesService.getScriptProperties().getProperty('phase');
+	return answer({ ok: true, ...statusOf(cells, phase) });
+}
+
+/** What the tab "Publicar" says about the last publication, cell by cell. */
+function statusCells(tab) {
+	return Object.fromEntries(
 		['state', 'when', 'changed', 'problems'].map((name) => [
 			name,
 			tab ? tab.getRange(CELLS[name]).getDisplayValue() : ''
 		])
 	);
-	const phase = PropertiesService.getScriptProperties().getProperty('phase');
-	return answer({ ok: true, ...statusOf(cells, phase) });
 }
 
 /** The web app's address opened in a browser: it only says what it is for. */
@@ -542,13 +601,15 @@ function answer(body) {
 
 /** The tab "Publicar": what to tick, how the last publication went, and how it all works. */
 function buildPublishTab(book) {
-	const tab = book.getSheetByName(PUBLISH_TAB) || book.insertSheet(PUBLISH_TAB, 0);
+	// After "Obras", the tab the artists work in, so the sheet opens on that one.
+	const tab =
+		book.getSheetByName(PUBLISH_TAB) || book.insertSheet(PUBLISH_TAB, book.getNumSheets());
 	tab.clear();
 	tab.getRange('A1').setValue('Publicar en la web').setFontSize(16).setFontWeight('bold');
 	tab
 		.getRange('A2')
 		.setValue(
-			`Escribí en la hoja «${WORKS_TAB}» como siempre. Para publicar, tocá «Actualizar la web» en la página Actualizar de la web, o tildá «Publicar ahora» acá abajo. Tarda unos ${DEPLOY_MINUTES} minutos.`
+			`Escribí en la hoja «${WORKS_TAB}» como siempre. Para publicar, tildá «${BUTTON_NAME}», arriba de todo en «${WORKS_TAB}». Tarda unos ${DEPLOY_MINUTES} minutos. Acá abajo ves cómo va.`
 		);
 	tab
 		.getRange('A4:A8')
@@ -597,25 +658,32 @@ function show(report) {
 	if (report.problems !== undefined) {
 		tab.getRange(CELLS.problems).setValue(report.problems.join('\n') || 'Nada.');
 	}
+	showOnButton(tab);
 }
 
-/** The installable trigger on every edit: runs "Publicar ahora" when its tick box is ticked. */
+/** Repeats the tab "Publicar" in a few lines next to the tick box on top of "Obras", if it is there. */
+function showOnButton(tab) {
+	const sheet = spreadsheet().getSheetByName(WORKS_TAB);
+	if (!sheet || tidy(sheet.getRange(BUTTON.name).getValue()) !== BUTTON_NAME) return;
+	sheet.getRange(BUTTON.status).setValue(buttonText(statusCells(tab)));
+}
+
+/**
+ * The installable trigger on every edit: publishes when the tick box "Publicar en la web" on top
+ * of "Obras", or "Publicar ahora" of the tab "Publicar", is ticked. It runs as the sheet's owner.
+ */
 function handleEdit(event) {
-	const ticked =
-		event.range.getSheet().getName() === PUBLISH_TAB &&
-		event.range.getA1Notation() === CELLS.publishNow &&
-		event.value === 'TRUE';
-	if (!ticked) return;
+	const tab = event.range.getSheet().getName();
+	const cell = event.range.getA1Notation();
+	const box =
+		(tab === WORKS_TAB && cell === BUTTON.box) ||
+		(tab === PUBLISH_TAB && cell === CELLS.publishNow);
+	if (!box || event.value !== 'TRUE') return;
 	event.range.setValue(false);
 	publish();
 }
 
-/** "Publicar ahora", from the menu. */
-function publishNow() {
-	publish();
-}
-
-/** Publishes the sheet: from the page, the menu "Web" or the tick box "Publicar ahora". */
+/** Publishes the sheet: from the tick boxes or the page. */
 function publish() {
 	const lock = LockService.getScriptLock();
 	if (!lock.tryLock(5000)) {
@@ -631,10 +699,11 @@ function publish() {
 		if (!sheet) throw new Friendly(`no encuentro la hoja «${WORKS_TAB}».`);
 		const range = sheet.getDataRange();
 		const values = range.getValues();
-		const photoColumn = values[0].findIndex((cell) => tidy(cell) === COLUMNS.photos);
+		const headings = values[headingsRow(values)];
+		const photoColumn = headings.findIndex((cell) => tidy(cell) === COLUMNS.photos);
 		const links = photoColumn < 0 ? [] : photoLinks(range, values, photoColumn);
 		const rows = readRows(values, links);
-		const codeColumn = values[0].findIndex((cell) => tidy(cell) === COLUMNS.code) + 1;
+		const codeColumn = headings.findIndex((cell) => tidy(cell) === COLUMNS.code) + 1;
 		for (const { line, code } of fillCodes(rows)) sheet.getRange(line, codeColumn).setValue(code);
 
 		const head = github('GET', `git/ref/heads/${BRANCH}`).object.sha;
@@ -745,19 +814,20 @@ function remember(settings, contents) {
 		settings.setProperty(`photos:${code}`, value);
 }
 
-/** The address in each row's photo cell, wherever the sheet keeps it. */
+/** The address in each row's photo cell under the headings, wherever the sheet keeps it. */
 function photoLinks(range, values, column) {
 	const rich = range.getRichTextValues();
 	const formulas = range.getFormulas();
-	return values.slice(1).map((line, index) => {
-		const text = rich[index + 1][column];
+	const first = headingsRow(values) + 1;
+	return values.slice(first).map((line, index) => {
+		const text = rich[first + index][column];
 		const link =
 			text?.getLinkUrl() ||
 			text
 				?.getRuns()
 				.map((run) => run.getLinkUrl())
 				.find(Boolean);
-		return linkOf(line[column], link, formulas[index + 1][column]);
+		return linkOf(line[column], link, formulas[first + index][column]);
 	});
 }
 
