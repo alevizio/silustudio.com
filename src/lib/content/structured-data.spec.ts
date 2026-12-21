@@ -61,7 +61,7 @@ describe('workData', () => {
 	});
 
 	it('leaves out what a work does not have', () => {
-		const artwork = workData(work('mar-de-fondo'), 'en');
+		const artwork = workData({ slug: 'mar-de-fondo', title: 'Mar de fondo' }, 'en');
 		expect(artwork?.name).toBe('Mar de fondo');
 		expect(artwork).not.toHaveProperty('artMedium');
 		expect(artwork).not.toHaveProperty('size');

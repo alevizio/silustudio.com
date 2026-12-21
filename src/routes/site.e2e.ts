@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { WORKS as SITE_WORKS } from '#lib/content/works.ts';
 
 const PAGES = [
 	{ path: '/', lang: 'es', h1: 'Estudio y exposición permanente de la dupla creativa SILU.' },
@@ -20,8 +21,8 @@ const PAGES = [
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const PHONE = { width: 390, height: 844 };
-/** Every work on the site: the 34 of the catalog and the 54 photographed works not in it. */
-const WORKS = 88;
+/** How many works the site shows: the rows the sheet "Silu Obras" marks «En la web». */
+const WORKS = SITE_WORKS.length;
 const WALL = 'main ul[aria-label="Obras"]';
 
 /** Waits until nothing on the page is still arriving, so it is checked the way a visitor reads it. */
@@ -806,15 +807,22 @@ test('a work on the wall comes a hair closer under the pointer', async ({ page }
 	expect((after?.width ?? 0) / (before?.width ?? 1)).toBeLessThan(1.03);
 });
 
-test('now the site is live, no work carries a tag: the samples left with the preview', async ({
+test("each work carries the tag of the sheet's Estado column and no other: the samples left with the preview", async ({
 	page
 }) => {
 	const TAG = /^(Disponible|Reservada|Vendida)$/;
+	const NAMES = { available: 'Disponible', reserved: 'Reservada', sold: 'Vendida' };
+	const tagged = SITE_WORKS.filter((work) => work.status);
 	await page.goto('/obras/');
-	await expect(page.getByRole('main').getByText(TAG)).toHaveCount(0);
-	// Resplandor circular carried the sample "Vendida".
-	await page.goto('/obras/resplandor-circular/');
-	await expect(page.getByRole('main').getByText(TAG)).toHaveCount(0);
+	await expect(page.getByRole('main').getByText(TAG)).toHaveCount(tagged.length);
+	// One work with a tag and one without, on their own pages.
+	for (const work of [tagged[0], SITE_WORKS.find((candidate) => !candidate.status)]) {
+		if (!work) continue;
+		await page.goto(`/obras/${work.slug}/`);
+		const tags = page.getByRole('main').getByText(TAG);
+		if (work.status) await expect(tags).toHaveText([NAMES[work.status]]);
+		else await expect(tags).toHaveCount(0);
+	}
 });
 
 test('an address of the old site opens its page on this one', async ({ page }) => {
@@ -1038,11 +1046,11 @@ test('every work page lets a visitor ask about that very work, by WhatsApp and b
 		expect(whatsapp, href).toHaveLength(1);
 		expect(mail, href).toHaveLength(1);
 		const slug = new URL(href).pathname.split('/').filter(Boolean).pop() ?? '';
-		const title = /<h1[^>]*>([^<]+)<\/h1>/.exec(html)?.[1] ?? '';
-		// A work with a title is asked about by it, one without by the address of its page.
-		const names = slug.startsWith('obra-') ? `/obras/${slug}/` : `«${title}»`;
-		expect(whatsapp[0], href).toContain(names);
-		expect(mail[0], href).toContain(slug.startsWith('obra-') ? `/obras/${slug}/` : title);
+		// A work with a title is asked about by it, one without by the address of its page. A
+		// work keeps its code when it gets a title: obra-40 became "Trazo 1" (20 Dec 2026).
+		const title = SITE_WORKS.find((work) => work.slug === slug)?.title;
+		expect(whatsapp[0], href).toContain(title ? `«${title}»` : `/obras/${slug}/`);
+		expect(mail[0], href).toContain(title ?? `/obras/${slug}/`);
 	}
 });
 

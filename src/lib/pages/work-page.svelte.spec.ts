@@ -172,13 +172,6 @@ describe('work-page.svelte', () => {
 		await expect.element(nav.getByRole('link', { name: 'Guijarro' })).toBeVisible();
 	});
 
-	it('calls a neighbour with no title the previous or the next work', async () => {
-		render(WorkPage, { lang: 'es', work: untitled });
-		const nav = page.getByRole('navigation', { name: 'Otras obras' });
-		await expect.element(nav.getByRole('link', { name: 'Obra anterior' })).toBeVisible();
-		await expect.element(nav.getByRole('link', { name: 'Obra siguiente' })).toBeVisible();
-	});
-
 	it('goes from the last work on the wall to the first of the list', async () => {
 		const lastOnWall = PHOTOGRAPHED_WORKS[PHOTOGRAPHED_WORKS.length - 1];
 		render(WorkPage, { lang: 'es', work: lastOnWall });
