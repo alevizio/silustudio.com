@@ -7,12 +7,14 @@
  * catalogs and publishes the site, in about twenty minutes.
  *
  * The artists publish when they choose to, never by themselves: once they are done with the
- * sheet, they press the one button of the page silustudio.com/actualizar, "Actualizar la web"
- * (Ale, 21 Dec 2026). The page has no password, because all it can do is publish what the sheet
- * already says. It reaches this script as a web app (`doPost`) that runs as the sheet's owner, so
- * Google never asks them for permission, on a computer or a phone. A link on top of the tab
- * "Obras" opens the page. That row and the tab "Publicar" say, in Spanish, how the last
- * publication went and which rows need fixing.
+ * sheet, they press the button "Actualizar la web" on top of the tab "Obras" (Ale, 21 Dec 2026).
+ * It is a link that opens the page silustudio.com/actualizar, which publishes at once and says
+ * how it goes. A button drawn in the sheet would run this script as whoever presses it, so Google
+ * would first ask them for permission, and it would not work in the Sheets app on a phone. The
+ * page reaches this script as a web app (`doPost`) that runs as the sheet's owner, and has no
+ * password, because all it can do is publish what the sheet already says. The row of the button
+ * and the tab "Publicar" say, in Spanish, how the last publication went and which rows need
+ * fixing.
  *
  * Safe by design:
  * - Only the public columns leave the sheet. Precio and Notas never do.
@@ -65,9 +67,12 @@ const UNTITLED = /^obra-\d+$/;
 
 /** The cells of the tab "Publicar". */
 const CELLS = { page: 'B4', state: 'B5', when: 'B6', changed: 'B7', problems: 'B8' };
-/** The page the artists publish with, and its one button. */
-const PAGE = { url: 'https://www.silustudio.com/actualizar/', button: 'Actualizar la web' };
-/** The row on top of "Obras", above its headings: a link to the page, and how it went. */
+/** The page the artists publish with: opened with "?publicar", it publishes at once. */
+const PAGE = {
+	url: 'https://www.silustudio.com/actualizar/?publicar',
+	button: 'Actualizar la web'
+};
+/** The row on top of "Obras", above its headings: the button that opens the page, and how it went. */
 const LINK_ROW = { link: 'A1:C1', status: 'D1:H1' };
 
 /** A cell's text, without spaces around it or doubled inside it. */
@@ -104,7 +109,7 @@ const statusOf = (cells, phase) => ({
 		.filter((line) => line && line !== 'Nada.')
 });
 
-/** What the row on top of "Obras" says next to its link: the tab "Publicar" in a few lines. */
+/** What the row on top of "Obras" says next to its button: the tab "Publicar" in a few lines. */
 const rowText = (cells) => {
 	const { state, when, changed, problems } = statusOf(cells);
 	return [
@@ -422,7 +427,7 @@ function spreadsheet() {
 }
 
 /**
- * Builds the tab "Publicar" and the row on top of "Obras" with the link to the page. Run once,
+ * Builds the tab "Publicar" and the row on top of "Obras" with the button to the page. Run once,
  * from the menu "Web". The sheet never publishes by itself (Ale, 30 Nov and 21 Dec 2026), so
  * this also removes every trigger an earlier version started: the hourly one, and the one of the
  * tick boxes the page replaced.
@@ -434,17 +439,18 @@ function setUp() {
 	buildLinkRow(book);
 	for (const trigger of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(trigger);
 	SpreadsheetApp.getUi().alert(
-		`Listo: se publica con la página silustudio.com/actualizar. El enlace está arriba de todo en «${WORKS_TAB}».`
+		`Listo: se publica con el botón «${PAGE.button}», arriba de todo en «${WORKS_TAB}».`
 	);
 }
 
-/** The link to the page, as a cell shows it. */
-function pageLink() {
-	return SpreadsheetApp.newRichTextValue().setText(PAGE.button).setLinkUrl(PAGE.url).build();
+/** The link to the page, as a cell shows it: as a link, or in the given style. */
+function pageLink(style) {
+	const link = SpreadsheetApp.newRichTextValue().setText(PAGE.button).setLinkUrl(PAGE.url);
+	return (style ? link.setTextStyle(style) : link).build();
 }
 
 /**
- * Puts the row with the link to the page on top of "Obras", above its headings, and keeps both
+ * Puts the row with the button to the page on top of "Obras", above its headings, and keeps both
  * rows in view while the tab scrolls. A row already there, as the earlier tick box, is reused.
  */
 function buildLinkRow(book) {
@@ -459,12 +465,19 @@ function buildLinkRow(book) {
 		.setBackground('#efe9dd')
 		.setFontColor('#23211e')
 		.setVerticalAlignment('middle');
+	// A link dressed as a button: dark, with light letters, as on the page it opens.
+	const button = SpreadsheetApp.newTextStyle()
+		.setForegroundColor('#ffffff')
+		.setUnderline(false)
+		.setBold(true)
+		.setFontSize(12)
+		.build();
 	sheet
 		.getRange(LINK_ROW.link)
 		.merge()
-		.setRichTextValue(pageLink())
-		.setFontWeight('bold')
-		.setFontSize(12);
+		.setBackground('#23211e')
+		.setHorizontalAlignment('center')
+		.setRichTextValue(pageLink(button));
 	sheet.getRange(LINK_ROW.status).merge().setWrap(true).setFontSize(10);
 	sheet.setRowHeight(1, 44);
 	sheet.setFrozenRows(headingsRow(sheet.getDataRange().getValues()) + 1);
@@ -545,7 +558,7 @@ function buildPublishTab(book) {
 	tab
 		.getRange('A2')
 		.setValue(
-			`Escribí en la hoja «${WORKS_TAB}» como siempre. Cuando termines, entrá a silustudio.com/actualizar y tocá «${PAGE.button}». El enlace está arriba de todo en «${WORKS_TAB}» y acá abajo. Tarda unos ${DEPLOY_MINUTES} minutos. Acá abajo ves cómo va.`
+			`Escribí en la hoja «${WORKS_TAB}» como siempre. Cuando termines, tocá el botón «${PAGE.button}», arriba de todo en «${WORKS_TAB}», o el enlace de acá abajo: se abre la página de la web, que publica enseguida y te dice cómo va. Tarda unos ${DEPLOY_MINUTES} minutos. Acá abajo también ves cómo va.`
 		);
 	tab
 		.getRange('A4:A8')
@@ -597,7 +610,7 @@ function show(report) {
 	showOnLinkRow(tab);
 }
 
-/** Repeats the tab "Publicar" in a few lines next to the link on top of "Obras", if it is there. */
+/** Repeats the tab "Publicar" in a few lines next to the button on top of "Obras", if it is there. */
 function showOnLinkRow(tab) {
 	const sheet = spreadsheet().getSheetByName(WORKS_TAB);
 	if (!sheet || tidy(sheet.getRange(LINK_ROW.link).getValue()) !== PAGE.button) return;

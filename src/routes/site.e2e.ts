@@ -1145,6 +1145,34 @@ test('the artists publish from the page with one button, and see how it goes', a
 	expect(results.violations).toEqual([]);
 });
 
+test('the button of the sheet opens the page, which publishes at once and only once', async ({
+	page
+}) => {
+	const sent: { action: string }[] = [];
+	await page.route('https://script.google.com/macros/s/**', async (route) => {
+		sent.push(JSON.parse(route.request().postData() ?? 'null'));
+		await route.fulfill({
+			contentType: 'application/json',
+			json: {
+				ok: true,
+				phase: 'deploying',
+				state: 'Publicando: la web se actualiza en unos 20 minutos.',
+				when: '21/12/2026 18:30',
+				changed: 'Cambiadas: Guijarro.',
+				problems: []
+			}
+		});
+	});
+	await page.setViewportSize(PHONE);
+	await page.goto('/actualizar/?publicar');
+	await expect(page.getByRole('status')).toContainText('Publicando');
+	expect(sent[0]).toEqual({ action: 'publish' });
+	await expect(page).toHaveURL(/\/actualizar\/$/);
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Actualizar la web' })).toBeEnabled();
+	expect(sent.filter(({ action }) => action === 'publish')).toHaveLength(1);
+});
+
 test('pages tell search engines what they are in valid structured data', async ({ page }) => {
 	const read = () =>
 		page.evaluate(() =>

@@ -112,6 +112,27 @@ describe('update-page.svelte', () => {
 		await expect.element(page.getByRole('button', { name: 'Actualizar la web' })).toBeEnabled();
 	});
 
+	it('publishes at once when the button of the sheet opens it, and only once', async () => {
+		const before = window.location.href;
+		window.history.replaceState(null, '', '?publicar');
+		const fetch = script(publishing);
+		render(UpdatePage, { url: URL });
+		await expect
+			.element(page.getByRole('status'))
+			.toHaveTextContent('Publicando: la web se actualiza en unos 20 minutos.');
+		expect(sentActions(fetch)[0]).toBe('publish');
+		// Reloading the page does not publish again.
+		expect(window.location.search).toBe('');
+		window.history.replaceState(null, '', before);
+	});
+
+	it('waits for the button when it is opened without "publicar"', async () => {
+		const fetch = script(publishing);
+		render(UpdatePage, { url: URL });
+		await expect.element(page.getByRole('button', { name: 'Actualizar la web' })).toBeEnabled();
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
 	it('says it is not connected yet when the sheet has no address', async () => {
 		render(UpdatePage, { url: '' });
 		await expect

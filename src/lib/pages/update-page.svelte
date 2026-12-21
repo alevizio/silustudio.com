@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { SOLID_BUTTON } from '#lib/components/link-button.svelte';
 	import PublishStatus from '#lib/components/publish-status.svelte';
 	import {
@@ -18,6 +18,12 @@
 	}
 
 	let { url, class: className }: Props = $props();
+
+	/**
+	 * The button on top of the sheet opens the page with this in its address, and the page then
+	 * publishes at once, so the artists publish from the sheet in one go (Ale, 21 Dec 2026).
+	 */
+	const FROM_SHEET = 'publicar';
 
 	/** How often the page asks how it goes: while the sheet is read, and while the site publishes. */
 	const ASK_EVERY_MS = { reading: 4000, publishing: 15000 };
@@ -67,8 +73,7 @@
 		);
 	};
 
-	const publish = async (event: SubmitEvent): Promise<void> => {
-		event.preventDefault();
+	const publish = async (): Promise<void> => {
 		// While the site publishes, the button still works: a change made meanwhile goes out too.
 		if (sending) return;
 		sending = true;
@@ -79,6 +84,20 @@
 		take(answer);
 		follow();
 	};
+
+	const press = (event: SubmitEvent): void => {
+		event.preventDefault();
+		void publish();
+	};
+
+	onMount(() => {
+		const address = new URL(window.location.href);
+		if (!url || !address.searchParams.has(FROM_SHEET)) return;
+		// Once: reloading the page, or coming back to it, does not publish again.
+		address.searchParams.delete(FROM_SHEET);
+		window.history.replaceState(window.history.state, '', address);
+		void publish();
+	});
 
 	onDestroy(() => clearTimeout(timer));
 </script>
@@ -106,7 +125,7 @@
 	</div>
 
 	{#if url}
-		<form onsubmit={publish} class="flex flex-col gap-4">
+		<form onsubmit={press} class="flex flex-col gap-4">
 			<button
 				type="submit"
 				disabled={sending}
