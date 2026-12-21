@@ -28,8 +28,7 @@ const publishing = {
 	problems: ['Fila 12 (ola): falta el enlace a la carpeta de sus fotos.']
 };
 
-const typeAndPublish = async (password: string) => {
-	await userEvent.fill(page.getByLabelText('Contraseña'), password);
+const publish = async () => {
 	await userEvent.click(page.getByRole('button', { name: 'Actualizar la web' }));
 };
 
@@ -39,16 +38,14 @@ afterEach(() => {
 });
 
 describe('update-page.svelte', () => {
-	it('asks for the password and offers one button, hidden from search engines', async () => {
+	it('is one button and nothing to type, hidden from search engines', async () => {
 		render(UpdatePage, { url: URL });
 		await expect
 			.element(page.getByRole('heading', { level: 1 }))
 			.toHaveTextContent('Actualizar la web');
-		const password = page.getByLabelText('Contraseña');
-		await expect.element(password).toHaveAttribute('type', 'password');
-		await expect.element(password).toHaveAttribute('autocomplete', 'current-password');
-		await expect.element(password).toBeRequired();
 		await expect.element(page.getByRole('button', { name: 'Actualizar la web' })).toBeEnabled();
+		expect(page.getByRole('button').elements()).toHaveLength(1);
+		expect(document.querySelectorAll('input')).toHaveLength(0);
 		expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
 			'noindex, nofollow'
 		);
@@ -57,14 +54,13 @@ describe('update-page.svelte', () => {
 	it('publishes, then shows what changed and which rows to fix', async () => {
 		const fetch = script(publishing);
 		render(UpdatePage, { url: URL });
-		await typeAndPublish('k7mz-q9xd-4hpw-r8tz');
+		await publish();
 		await expect
 			.element(page.getByRole('status'))
 			.toHaveTextContent('Publicando: la web se actualiza en unos 20 minutos.');
 		await expect.element(page.getByText('Nuevas: Marea.')).toBeVisible();
 		await expect.element(page.getByText(/^Fila 12 \(ola\)/)).toBeVisible();
-		expect(sentActions(fetch)[0]).toBe('publish');
-		expect(JSON.parse(String(fetch.mock.calls[0][1].body)).password).toBe('k7mz-q9xd-4hpw-r8tz');
+		expect(JSON.parse(String(fetch.mock.calls[0][1].body))).toEqual({ action: 'publish' });
 	});
 
 	it('keeps asking how it goes until the site is published', async () => {
@@ -72,7 +68,7 @@ describe('update-page.svelte', () => {
 		const done = { ...publishing, phase: 'done', state: 'Listo: ya está en la web.', problems: [] };
 		const fetch = script(publishing, done);
 		render(UpdatePage, { url: URL });
-		await typeAndPublish('clave');
+		await publish();
 		await expect.element(page.getByRole('status')).toHaveTextContent(/^Publicando/);
 		await vi.advanceTimersByTimeAsync(15000);
 		await expect.element(page.getByRole('status')).toHaveTextContent('Listo: ya está en la web.');
@@ -83,14 +79,11 @@ describe('update-page.svelte', () => {
 		expect(fetch).toHaveBeenCalledTimes(2);
 	});
 
-	it('says so when the password is wrong, next to the field', async () => {
-		script({ ok: false, error: 'password' });
+	it('says so when the sheet cannot answer, and the button can be pressed again', async () => {
+		script({ ok: false, error: 'request' });
 		render(UpdatePage, { url: URL });
-		await typeAndPublish('mal');
-		await expect
-			.element(page.getByRole('alert'))
-			.toHaveTextContent('Esa no es la contraseña de esta página.');
-		await expect.element(page.getByLabelText('Contraseña')).toHaveAttribute('aria-invalid', 'true');
+		await publish();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(/^La hoja no contestó/);
 		await expect.element(page.getByRole('button', { name: 'Actualizar la web' })).toBeEnabled();
 	});
 
@@ -102,7 +95,7 @@ describe('update-page.svelte', () => {
 			})
 		);
 		render(UpdatePage, { url: URL });
-		await typeAndPublish('clave');
+		await publish();
 		await expect.element(page.getByRole('alert')).toHaveTextContent(/^No hay conexión con la hoja/);
 	});
 
@@ -113,7 +106,7 @@ describe('update-page.svelte', () => {
 			vi.fn(() => new Promise<Response>((resolve) => (reply = resolve)))
 		);
 		render(UpdatePage, { url: URL });
-		await typeAndPublish('clave');
+		await publish();
 		await expect.element(page.getByRole('button', { name: 'Publicando…' })).toBeDisabled();
 		reply(new Response(JSON.stringify(publishing)));
 		await expect.element(page.getByRole('button', { name: 'Actualizar la web' })).toBeEnabled();

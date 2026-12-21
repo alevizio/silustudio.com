@@ -13,7 +13,7 @@ const PREVIEW_URL = 'https://silustudio.vercel.app';
 const LAUNCHED: boolean = true;
 /**
  * The script of the Google Sheet "Silu Obras" as a web app (tools/sheet-publisher): the page
- * /actualizar sends it the artists' password and asks it to publish. Deployed from the sheet on
+ * /actualizar asks it to publish. Deployed from the sheet on
  * 30 Nov 2026 (Implementar, Aplicación web); a new version of the same deployment keeps this
  * address. Left empty, the page says it is not connected.
  */

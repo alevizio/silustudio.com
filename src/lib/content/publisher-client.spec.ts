@@ -20,19 +20,16 @@ afterEach(() => {
 });
 
 describe('publisher-client', () => {
-	it('sends the action and the password as plain text, so no permission is asked first', async () => {
+	it('sends only the action, as plain text, so no permission is asked first', async () => {
 		const fetch = answering(STATUS);
 		vi.stubGlobal('fetch', fetch);
-		await askPublisher(URL, 'publish', 'k7mz-q9xd-4hpw-r8tz');
-		expect(fetch).toHaveBeenCalledWith(URL, {
-			method: 'POST',
-			body: '{"action":"publish","password":"k7mz-q9xd-4hpw-r8tz"}'
-		});
+		await askPublisher(URL, 'publish');
+		expect(fetch).toHaveBeenCalledWith(URL, { method: 'POST', body: '{"action":"publish"}' });
 	});
 
 	it('reads the tab "Publicar" from the answer', async () => {
 		vi.stubGlobal('fetch', answering(STATUS));
-		expect(await askPublisher(URL, 'status', 'clave')).toEqual({
+		expect(await askPublisher(URL, 'status')).toEqual({
 			ok: true,
 			status: {
 				phase: 'deploying',
@@ -44,18 +41,16 @@ describe('publisher-client', () => {
 		});
 	});
 
-	it('tells a wrong password from a script that cannot answer', async () => {
-		vi.stubGlobal('fetch', answering({ ok: false, error: 'password' }));
-		expect(await askPublisher(URL, 'publish', 'mal')).toEqual({ ok: false, problem: 'password' });
-		vi.stubGlobal('fetch', answering({ ok: false, error: 'other' }));
-		expect(await askPublisher(URL, 'publish', 'x')).toEqual({ ok: false, problem: 'unavailable' });
+	it('takes any answer it does not expect as a script that cannot answer', async () => {
+		vi.stubGlobal('fetch', answering({ ok: false, error: 'request' }));
+		expect(await askPublisher(URL, 'publish')).toEqual({ ok: false, problem: 'unavailable' });
 		vi.stubGlobal('fetch', answering(STATUS, { status: 500 }));
-		expect(await askPublisher(URL, 'publish', 'x')).toEqual({ ok: false, problem: 'unavailable' });
+		expect(await askPublisher(URL, 'publish')).toEqual({ ok: false, problem: 'unavailable' });
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => new Response('<html>Error</html>'))
 		);
-		expect(await askPublisher(URL, 'publish', 'x')).toEqual({ ok: false, problem: 'unavailable' });
+		expect(await askPublisher(URL, 'publish')).toEqual({ ok: false, problem: 'unavailable' });
 	});
 
 	it('says so when there is no connection', async () => {
@@ -65,7 +60,7 @@ describe('publisher-client', () => {
 				throw new TypeError('Failed to fetch');
 			})
 		);
-		expect(await askPublisher(URL, 'status', 'clave')).toEqual({ ok: false, problem: 'offline' });
+		expect(await askPublisher(URL, 'status')).toEqual({ ok: false, problem: 'offline' });
 	});
 
 	it('keeps only what it expects from an answer', () => {

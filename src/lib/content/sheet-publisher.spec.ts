@@ -57,16 +57,12 @@ interface Publisher {
 	codeFromTitle: (title: string) => string;
 	summary: (change: Change, photos: string[], rows: SheetRow[]) => string;
 	commitMessage: (change: Change, photos: string[]) => string;
-	parseRequest: (text: unknown) => { action: string; password: string } | null;
+	parseRequest: (text: unknown) => { action: string } | null;
 	statusOf: (
 		cells: Record<'state' | 'when' | 'changed' | 'problems', string>,
 		phase: string | null
 	) => { phase: string; state: string; when: string; changed: string; problems: string[] };
-	passwordFrom: (hex: string) => string;
-	passwordKey: (typed: string) => string;
-	hexOf: (bytes: number[]) => string;
-	sameText: (a: unknown, b: unknown) => boolean;
-	buttonText: (cells: Record<'state' | 'when' | 'changed' | 'problems', string>) => string;
+	rowText: (cells: Record<'state' | 'when' | 'changed' | 'problems', string>) => string;
 }
 
 const SCRIPT = 'tools/sheet-publisher/publisher.js';
@@ -76,8 +72,7 @@ vm.runInContext(readFileSync(SCRIPT, 'utf8'), context, { filename: SCRIPT });
 const publisher: Publisher = vm.runInContext(
 	`({ COLUMNS, readRows, fillCodes, problemsOf, rowsForSite, differences, sheetFile, readSheetFile,
 		catalogCodes, photoPlan, photoName, inOrder, sizedThumbnail, folderIdOf, linkOf, codeFromTitle,
-		summary, commitMessage, parseRequest, statusOf, passwordFrom, passwordKey, hexOf, sameText,
-		buttonText })`,
+		summary, commitMessage, parseRequest, statusOf, rowText })`,
 	context
 );
 
@@ -162,10 +157,10 @@ describe('readRows', () => {
 		expect(JSON.stringify(rows)).not.toMatch(/USD|Cliente/);
 	});
 
-	it('reads the headings under the row "Publicar en la web", and numbers the rows as the sheet does', () => {
+	it('reads the headings under the row with the link to the page, and numbers the rows as the sheet does', () => {
 		const rows = publisher.readRows(
 			[
-				[false, 'Publicar en la web', '', 'Listo: ya está en la web. (21/12/2026 14:28)'],
+				['Actualizar la web', '', '', 'Listo: ya está en la web. (21/12/2026 14:28)'],
 				HEADINGS,
 				line({ Código: 'guijarro', Título: 'Guijarro', 'En la web': true })
 			],
@@ -420,10 +415,10 @@ describe('photos', () => {
 	});
 });
 
-describe('the row "Publicar en la web"', () => {
+describe('the row on top of "Obras", next to the link to the page', () => {
 	it('says how the last publication went, when, and what changed', () => {
 		expect(
-			publisher.buttonText({
+			publisher.rowText({
 				state: 'Listo: ya está en la web.',
 				when: '21/12/2026 14:28',
 				changed: 'Nuevas: Guijarro.',
@@ -434,7 +429,7 @@ describe('the row "Publicar en la web"', () => {
 
 	it('names each row to fix', () => {
 		expect(
-			publisher.buttonText({
+			publisher.rowText({
 				state: 'Leyendo la hoja…',
 				when: '',
 				changed: '',
@@ -453,24 +448,13 @@ describe('the script as Apps Script reads it', () => {
 });
 
 describe('the page silustudio.com/actualizar', () => {
-	it('takes only a request of the page: an action it knows and a password', () => {
-		expect(publisher.parseRequest('{"action":"publish","password":"abcd"}')).toEqual({
-			action: 'publish',
-			password: 'abcd'
+	it('takes only a request of the page: an action it knows, and nothing else of it', () => {
+		expect(publisher.parseRequest('{"action":"publish"}')).toEqual({ action: 'publish' });
+		// The page asked for a password until 21 Dec 2026: one still open in a browser keeps working.
+		expect(publisher.parseRequest('{"action":"status","password":"abcd"}')).toEqual({
+			action: 'status'
 		});
-		expect(publisher.parseRequest('{"action":"status","password":""}')).toEqual({
-			action: 'status',
-			password: ''
-		});
-		for (const text of [
-			'',
-			'nada',
-			'null',
-			'{"action":"delete","password":"abcd"}',
-			'{"action":"publish"}',
-			'{"action":"publish","password":12}',
-			undefined
-		]) {
+		for (const text of ['', 'nada', 'null', '12', '{"action":"delete"}', '{}', undefined]) {
 			expect(publisher.parseRequest(text)).toBeNull();
 		}
 	});
@@ -491,29 +475,5 @@ describe('the page silustudio.com/actualizar', () => {
 		});
 		const empty = publisher.statusOf({ state: '', when: '', changed: '', problems: 'Nada.' }, null);
 		expect(empty).toEqual({ phase: 'idle', state: '', when: '', changed: '', problems: [] });
-	});
-
-	it('makes passwords of four groups of four letters no one confuses', () => {
-		const password = publisher.passwordFrom('3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f');
-		expect(password).toMatch(/^[a-km-np-z2-9]{4}(-[a-km-np-z2-9]{4}){3}$/);
-		expect(publisher.passwordFrom('3f2a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f')).toBe(password);
-		expect(publisher.passwordFrom('002a9c1e-7b4d-4e8a-9c0f-1a2b3c4d5e6f')).not.toBe(password);
-		expect(() => publisher.passwordFrom('3f2a9c1e')).toThrow();
-	});
-
-	it('takes a password typed with capitals, spaces or without its hyphens', () => {
-		expect(publisher.passwordKey('K7MZ q9xd-4hpw r8tz ')).toBe('k7mzq9xd4hpwr8tz');
-		expect(publisher.passwordKey('k7mz-q9xd-4hpw-r8tz')).toBe('k7mzq9xd4hpwr8tz');
-	});
-
-	it('writes Apps Script bytes, which run from -128 to 127, as hexadecimal', () => {
-		expect(publisher.hexOf([0, 15, 127, -128, -1])).toBe('000f7f80ff');
-	});
-
-	it('compares a hash only with one of its own length and kind', () => {
-		expect(publisher.sameText('abc123', 'abc123')).toBe(true);
-		expect(publisher.sameText('abc123', 'abc124')).toBe(false);
-		expect(publisher.sameText('abc123', 'abc12')).toBe(false);
-		expect(publisher.sameText(undefined, 'abc')).toBe(false);
 	});
 });

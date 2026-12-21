@@ -1,6 +1,6 @@
 /*
  * The page /actualizar talks to the script of the Google Sheet "Silu Obras"
- * (tools/sheet-publisher, `doPost`). It sends `{ action, password }` as plain text, so the
+ * (tools/sheet-publisher, `doPost`). It sends `{ action }` as plain text, so the
  * browser sends it straight away instead of first asking the script's server for permission,
  * which Apps Script cannot answer. The script answers with the tab "Publicar" of the sheet.
  */
@@ -26,8 +26,8 @@ export interface PublishStatus {
 	problems: string[];
 }
 
-/** Why the page could not get an answer: a wrong password, no connection, or anything else. */
-export type PublisherProblem = 'password' | 'offline' | 'unavailable';
+/** Why the page could not get an answer: no connection, or anything else. */
+export type PublisherProblem = 'offline' | 'unavailable';
 
 export type PublisherAnswer =
 	{ ok: true; status: PublishStatus } | { ok: false; problem: PublisherProblem };
@@ -41,9 +41,6 @@ const textOf = (value: unknown): string => (typeof value === 'string' ? value : 
 export const readAnswer = (body: unknown): PublisherAnswer => {
 	if (typeof body !== 'object' || body === null) return { ok: false, problem: 'unavailable' };
 	const answer = new Map<string, unknown>(Object.entries(body));
-	if (answer.get('ok') === false && answer.get('error') === 'password') {
-		return { ok: false, problem: 'password' };
-	}
 	if (answer.get('ok') !== true) return { ok: false, problem: 'unavailable' };
 	const problems = answer.get('problems');
 	return {
@@ -63,12 +60,11 @@ export const readAnswer = (body: unknown): PublisherAnswer => {
 /** Asks the sheet's script to publish, or only how the last publication went. */
 export const askPublisher = async (
 	url: string,
-	action: 'publish' | 'status',
-	password: string
+	action: 'publish' | 'status'
 ): Promise<PublisherAnswer> => {
 	let response: Response;
 	try {
-		response = await fetch(url, { method: 'POST', body: JSON.stringify({ action, password }) });
+		response = await fetch(url, { method: 'POST', body: JSON.stringify({ action }) });
 	} catch {
 		return { ok: false, problem: 'offline' };
 	}

@@ -6,13 +6,13 @@
  * the site's deploy (.github/workflows/deploy.yml), which checks the works, rebuilds the two PDF
  * catalogs and publishes the site, in about twenty minutes.
  *
- * The artists publish when they choose to, never by themselves: with the tick box "Publicar en la
- * web" on top of the tab "Obras" (Ale, 21 Dec 2026), so they never leave the tab they write in.
- * The tick box runs this script as its owner, so Google never asks them for permission, and it
- * works in the Sheets app on a phone. The tick box "Publicar ahora" of the tab "Publicar" and the
- * page silustudio.com/actualizar, with its password, publish too. The row of the tick box and the
- * tab "Publicar" say, in Spanish, how the last publication went and which rows need fixing. The
- * page reaches this script as a web app (`doPost`).
+ * The artists publish when they choose to, never by themselves: once they are done with the
+ * sheet, they press the one button of the page silustudio.com/actualizar, "Actualizar la web"
+ * (Ale, 21 Dec 2026). The page has no password, because all it can do is publish what the sheet
+ * already says. It reaches this script as a web app (`doPost`) that runs as the sheet's owner, so
+ * Google never asks them for permission, on a computer or a phone. A link on top of the tab
+ * "Obras" opens the page. That row and the tab "Publicar" say, in Spanish, how the last
+ * publication went and which rows need fixing.
  *
  * Safe by design:
  * - Only the public columns leave the sheet. Precio and Notas never do.
@@ -64,10 +64,11 @@ const CODE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const UNTITLED = /^obra-\d+$/;
 
 /** The cells of the tab "Publicar". */
-const CELLS = { publishNow: 'B4', state: 'B5', when: 'B6', changed: 'B7', problems: 'B8' };
-/** The row on top of "Obras", above its headings: the tick box, its name, and how it went. */
-const BUTTON = { box: 'A1', name: 'B1:C1', status: 'D1:H1' };
-const BUTTON_NAME = 'Publicar en la web';
+const CELLS = { page: 'B4', state: 'B5', when: 'B6', changed: 'B7', problems: 'B8' };
+/** The page the artists publish with, and its one button. */
+const PAGE = { url: 'https://www.silustudio.com/actualizar/', button: 'Actualizar la web' };
+/** The row on top of "Obras", above its headings: a link to the page, and how it went. */
+const LINK_ROW = { link: 'A1:C1', status: 'D1:H1' };
 
 /** A cell's text, without spaces around it or doubled inside it. */
 const tidy = (value) =>
@@ -76,18 +77,16 @@ const tidy = (value) =>
 		.trim();
 
 /*
- * The page silustudio.com/actualizar. It sends `{ action, password }` as text and gets back
- * the tab "Publicar" and where the publication is (its phase: working, deploying, done,
- * unchanged, failed, slow, or idle before the first one).
+ * The page silustudio.com/actualizar. It sends `{ action }` as text and gets back the tab
+ * "Publicar" and where the publication is (its phase: working, deploying, done, unchanged,
+ * failed, slow, or idle before the first one).
  */
 
 /** What the page asks, or null when the text is not a request of the page. */
 const parseRequest = (text) => {
 	try {
-		const request = JSON.parse(text);
-		const valid =
-			['publish', 'status'].includes(request?.action) && typeof request.password === 'string';
-		return valid ? { action: request.action, password: request.password } : null;
+		const { action } = JSON.parse(text) ?? {};
+		return ['publish', 'status'].includes(action) ? { action } : null;
 	} catch {
 		return null;
 	}
@@ -105,8 +104,8 @@ const statusOf = (cells, phase) => ({
 		.filter((line) => line && line !== 'Nada.')
 });
 
-/** What the row of the tick box "Publicar en la web" says: the tab "Publicar" in a few lines. */
-const buttonText = (cells) => {
+/** What the row on top of "Obras" says next to its link: the tab "Publicar" in a few lines. */
+const rowText = (cells) => {
 	const { state, when, changed, problems } = statusOf(cells);
 	return [
 		when ? `${state} (${when})` : state,
@@ -115,37 +114,6 @@ const buttonText = (cells) => {
 	]
 		.filter(Boolean)
 		.join('\n');
-};
-
-/** Letters and digits no one takes for one another (no l, o, 0 or 1): thirty-two of them. */
-const PASSWORD_LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
-
-/** A password of four groups of four letters, from random hexadecimal text such as a UUID. */
-const passwordFrom = (hex) => {
-	const digits = String(hex).replace(/[^0-9a-f]/gi, '');
-	if (digits.length < 32) throw new Error('passwordFrom needs 32 hexadecimal digits');
-	let letters = '';
-	for (let at = 0; letters.length < 16; at += 2)
-		letters += PASSWORD_LETTERS[parseInt(digits.slice(at, at + 2), 16) % PASSWORD_LETTERS.length];
-	return letters.match(/.{4}/g).join('-');
-};
-
-/** A typed password as it is compared: capitals, spaces and hyphens do not count. */
-const passwordKey = (typed) =>
-	String(typed)
-		.toLowerCase()
-		.replace(/[^a-z0-9]/g, '');
-
-/** Bytes as hexadecimal text. Apps Script's bytes run from -128 to 127. */
-const hexOf = (bytes) =>
-	Array.from(bytes, (byte) => ((byte + 256) % 256).toString(16).padStart(2, '0')).join('');
-
-/** Whether two texts are equal, in a time that does not tell how much of them matched. */
-const sameText = (a, b) => {
-	if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
-	let difference = 0;
-	for (let at = 0; at < a.length; at++) difference |= a.charCodeAt(at) ^ b.charCodeAt(at);
-	return difference === 0;
 };
 
 /** A technique or a size the way the site writes them: with no full stop at the end. */
@@ -180,7 +148,7 @@ const folderIdOf = (address) => {
 
 /**
  * Where the headings of the tab "Obras" are, from 0: the first row with the heading «Código».
- * The row of the tick box "Publicar en la web" sits above them.
+ * The row with the link to the page sits above them.
  */
 const headingsRow = (values) =>
 	Math.max(
@@ -432,14 +400,13 @@ class Friendly extends Error {}
 
 /**
  * The sheet's own menu, for setting it up. The artists never need it: a menu runs the script as
- * whoever clicks it, so Google would first ask them for permission. They publish with the tick box.
+ * whoever clicks it, so Google would first ask them for permission. They publish with the page.
  */
 function onOpen() {
 	SpreadsheetApp.getUi()
 		.createMenu('Web')
 		.addItem('Conectar con GitHub…', 'connectGitHub')
 		.addItem('Activar la publicación', 'setUp')
-		.addItem('Nueva contraseña para la página…', 'newPagePassword')
 		.addToUi();
 }
 
@@ -455,31 +422,35 @@ function spreadsheet() {
 }
 
 /**
- * Builds the tab "Publicar" and the row "Publicar en la web" on top of "Obras", and starts the
- * trigger of their tick boxes. Run once, from the menu "Web". The sheet never publishes by itself
- * (Ale, 30 Nov and 21 Dec 2026): run again, this also removes the hourly trigger an earlier
- * version started.
+ * Builds the tab "Publicar" and the row on top of "Obras" with the link to the page. Run once,
+ * from the menu "Web". The sheet never publishes by itself (Ale, 30 Nov and 21 Dec 2026), so
+ * this also removes every trigger an earlier version started: the hourly one, and the one of the
+ * tick boxes the page replaced.
  */
 function setUp() {
 	const book = SpreadsheetApp.getActive();
 	PropertiesService.getScriptProperties().setProperty('sheet', book.getId());
 	buildPublishTab(book);
-	buildButton(book);
+	buildLinkRow(book);
 	for (const trigger of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(trigger);
-	ScriptApp.newTrigger('handleEdit').forSpreadsheet(book).onEdit().create();
 	SpreadsheetApp.getUi().alert(
-		`Listo: se publica con la casilla «${BUTTON_NAME}», arriba de todo en la pestaña «${WORKS_TAB}».`
+		`Listo: se publica con la página silustudio.com/actualizar. El enlace está arriba de todo en «${WORKS_TAB}».`
 	);
 }
 
+/** The link to the page, as a cell shows it. */
+function pageLink() {
+	return SpreadsheetApp.newRichTextValue().setText(PAGE.button).setLinkUrl(PAGE.url).build();
+}
+
 /**
- * Puts the row "Publicar en la web" on top of "Obras", above its headings, and keeps both rows in
- * view while the tab scrolls. When the row is already there, only its look is set again.
+ * Puts the row with the link to the page on top of "Obras", above its headings, and keeps both
+ * rows in view while the tab scrolls. A row already there, as the earlier tick box, is reused.
  */
-function buildButton(book) {
+function buildLinkRow(book) {
 	const sheet = book.getSheetByName(WORKS_TAB);
 	if (!sheet) return;
-	if (tidy(sheet.getRange(BUTTON.name).getValue()) !== BUTTON_NAME) sheet.insertRowBefore(1);
+	if (headingsRow(sheet.getDataRange().getValues()) === 0) sheet.insertRowBefore(1);
 	sheet
 		.getRange(1, 1, 1, sheet.getMaxColumns())
 		.breakApart()
@@ -488,12 +459,16 @@ function buildButton(book) {
 		.setBackground('#efe9dd')
 		.setFontColor('#23211e')
 		.setVerticalAlignment('middle');
-	sheet.getRange(BUTTON.box).insertCheckboxes().setHorizontalAlignment('center').setFontSize(14);
-	sheet.getRange(BUTTON.name).merge().setValue(BUTTON_NAME).setFontWeight('bold').setFontSize(12);
-	sheet.getRange(BUTTON.status).merge().setWrap(true).setFontSize(10);
+	sheet
+		.getRange(LINK_ROW.link)
+		.merge()
+		.setRichTextValue(pageLink())
+		.setFontWeight('bold')
+		.setFontSize(12);
+	sheet.getRange(LINK_ROW.status).merge().setWrap(true).setFontSize(10);
 	sheet.setRowHeight(1, 44);
 	sheet.setFrozenRows(headingsRow(sheet.getDataRange().getValues()) + 1);
-	showOnButton(book.getSheetByName(PUBLISH_TAB));
+	showOnLinkRow(book.getSheetByName(PUBLISH_TAB));
 }
 
 /** Keeps the GitHub token in the script's settings, after checking that it opens the repository. */
@@ -520,55 +495,14 @@ function connectGitHub() {
 }
 
 /**
- * Makes a new password for the page silustudio.com/actualizar and shows it once. The script
- * keeps only a salted hash of it, so a lost one is replaced, never read back.
- */
-function newPagePassword() {
-	const password = passwordFrom(Utilities.getUuid());
-	const salt = Utilities.getUuid();
-	PropertiesService.getScriptProperties().setProperty(
-		'pagePassword',
-		`${salt}:${hashOf(salt, passwordKey(password))}`
-	);
-	const ui = SpreadsheetApp.getUi();
-	ui.alert(
-		'Contraseña de la página Actualizar',
-		`${password}\n\nGuardala en el teléfono de quien publica: no se vuelve a mostrar. La anterior ya no sirve.`,
-		ui.ButtonSet.OK
-	);
-}
-
-/** A password's salted SHA-256, as hexadecimal text. */
-function hashOf(salt, key) {
-	return hexOf(
-		Utilities.computeDigest(
-			Utilities.DigestAlgorithm.SHA_256,
-			`${salt}:${key}`,
-			Utilities.Charset.UTF_8
-		)
-	);
-}
-
-/** Whether a password typed on the page is the page's password. */
-function passwordMatches(typed) {
-	const saved = PropertiesService.getScriptProperties().getProperty('pagePassword');
-	if (!saved) return false;
-	const [salt, hash] = saved.split(':');
-	return sameText(hashOf(salt, passwordKey(typed)), hash);
-}
-
-/**
  * The page silustudio.com/actualizar, which reaches this script as a web app run as its owner.
- * With the right password it publishes (or only asks how it goes) and answers with the tab
- * "Publicar". A publication can take a few minutes; meanwhile the page asks how it goes.
+ * It publishes (or only asks how it goes) and answers with the tab "Publicar". A publication can
+ * take a few minutes; meanwhile the page asks how it goes. Two never run at once: `publish` holds
+ * a lock, and a press while one is underway is told to wait.
  */
 function doPost(event) {
 	const request = parseRequest(event?.postData?.contents);
-	if (!request || !passwordMatches(request.password)) {
-		// Slows down anyone who tries one password after another.
-		Utilities.sleep(1500);
-		return answer({ ok: false, error: 'password' });
-	}
+	if (!request) return answer({ ok: false, error: 'request' });
 	if (request.action === 'publish') publish();
 	const cells = statusCells(spreadsheet().getSheetByName(PUBLISH_TAB));
 	const phase = PropertiesService.getScriptProperties().getProperty('phase');
@@ -599,23 +533,25 @@ function answer(body) {
 	);
 }
 
-/** The tab "Publicar": what to tick, how the last publication went, and how it all works. */
+/** The tab "Publicar": the link to the page, how the last publication went, and how it all works. */
 function buildPublishTab(book) {
 	// After "Obras", the tab the artists work in, so the sheet opens on that one.
 	const tab =
 		book.getSheetByName(PUBLISH_TAB) || book.insertSheet(PUBLISH_TAB, book.getNumSheets());
 	tab.clear();
+	// An earlier version had a tick box here.
+	tab.getRange(CELLS.page).clearDataValidations();
 	tab.getRange('A1').setValue('Publicar en la web').setFontSize(16).setFontWeight('bold');
 	tab
 		.getRange('A2')
 		.setValue(
-			`Escribí en la hoja «${WORKS_TAB}» como siempre. Para publicar, tildá «${BUTTON_NAME}», arriba de todo en «${WORKS_TAB}». Tarda unos ${DEPLOY_MINUTES} minutos. Acá abajo ves cómo va.`
+			`Escribí en la hoja «${WORKS_TAB}» como siempre. Cuando termines, entrá a silustudio.com/actualizar y tocá «${PAGE.button}». El enlace está arriba de todo en «${WORKS_TAB}» y acá abajo. Tarda unos ${DEPLOY_MINUTES} minutos. Acá abajo ves cómo va.`
 		);
 	tab
 		.getRange('A4:A8')
-		.setValues([['Publicar ahora'], ['Estado'], ['Última vez'], ['Qué cambió'], ['Para revisar']])
+		.setValues([['Publicar'], ['Estado'], ['Última vez'], ['Qué cambió'], ['Para revisar']])
 		.setFontWeight('bold');
-	tab.getRange(CELLS.publishNow).insertCheckboxes();
+	tab.getRange(CELLS.page).setRichTextValue(pageLink());
 	tab
 		.getRange('A10:A16')
 		.setValues([
@@ -658,32 +594,17 @@ function show(report) {
 	if (report.problems !== undefined) {
 		tab.getRange(CELLS.problems).setValue(report.problems.join('\n') || 'Nada.');
 	}
-	showOnButton(tab);
+	showOnLinkRow(tab);
 }
 
-/** Repeats the tab "Publicar" in a few lines next to the tick box on top of "Obras", if it is there. */
-function showOnButton(tab) {
+/** Repeats the tab "Publicar" in a few lines next to the link on top of "Obras", if it is there. */
+function showOnLinkRow(tab) {
 	const sheet = spreadsheet().getSheetByName(WORKS_TAB);
-	if (!sheet || tidy(sheet.getRange(BUTTON.name).getValue()) !== BUTTON_NAME) return;
-	sheet.getRange(BUTTON.status).setValue(buttonText(statusCells(tab)));
+	if (!sheet || tidy(sheet.getRange(LINK_ROW.link).getValue()) !== PAGE.button) return;
+	sheet.getRange(LINK_ROW.status).setValue(rowText(statusCells(tab)));
 }
 
-/**
- * The installable trigger on every edit: publishes when the tick box "Publicar en la web" on top
- * of "Obras", or "Publicar ahora" of the tab "Publicar", is ticked. It runs as the sheet's owner.
- */
-function handleEdit(event) {
-	const tab = event.range.getSheet().getName();
-	const cell = event.range.getA1Notation();
-	const box =
-		(tab === WORKS_TAB && cell === BUTTON.box) ||
-		(tab === PUBLISH_TAB && cell === CELLS.publishNow);
-	if (!box || event.value !== 'TRUE') return;
-	event.range.setValue(false);
-	publish();
-}
-
-/** Publishes the sheet: from the tick boxes or the page. */
+/** Publishes the sheet, when the page asks. */
 function publish() {
 	const lock = LockService.getScriptLock();
 	if (!lock.tryLock(5000)) {

@@ -1097,7 +1097,9 @@ test('the page where the artists publish is kept from search engines and from th
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Actualizar la web');
 	await expect(page).toHaveTitle('Actualizar la web · Silu');
 	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
-	await expect(page.getByLabel('Contraseña')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Actualizar la web' })).toBeVisible();
+	// One button and nothing to type (Ale, 21 Dec 2026).
+	await expect(page.getByRole('textbox')).toHaveCount(0);
 	const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
 	expect(results.violations).toEqual([]);
 	const overflow = await page.evaluate(
@@ -1108,12 +1110,10 @@ test('the page where the artists publish is kept from search engines and from th
 	expect(xml).not.toContain('actualizar');
 });
 
-test('the artists publish from the page with their password, and see how it goes', async ({
-	page
-}) => {
-	// The sheet's script, played here: a wrong password first, then a publication on its way.
+test('the artists publish from the page with one button, and see how it goes', async ({ page }) => {
+	// The sheet's script, played here: it cannot answer first, then a publication is on its way.
 	const answers = [
-		{ ok: false, error: 'password' },
+		{ ok: false, error: 'request' },
 		{
 			ok: true,
 			phase: 'deploying',
@@ -1133,18 +1133,14 @@ test('the artists publish from the page with their password, and see how it goes
 	});
 	await page.setViewportSize(PHONE);
 	await page.goto('/actualizar/');
-	const password = page.getByLabel('Contraseña');
 	const button = page.getByRole('button', { name: 'Actualizar la web' });
-	await password.fill('mal');
 	await button.click();
-	await expect(page.getByRole('alert')).toHaveText('Esa no es la contraseña de esta página.');
-	await password.fill('k7mz-q9xd-4hpw-r8tz');
+	await expect(page.getByRole('alert')).toHaveText(/^La hoja no contestó\. Probá de nuevo/);
 	await button.click();
 	await expect(page.getByRole('status')).toContainText('Publicando');
 	await expect(page.getByText('Nuevas: Marea.')).toBeVisible();
 	await expect(page.getByRole('alert')).toHaveCount(0);
-	expect(sent[0]).toEqual({ action: 'publish', password: 'mal' });
-	expect(sent[1]).toEqual({ action: 'publish', password: 'k7mz-q9xd-4hpw-r8tz' });
+	expect(sent.slice(0, 2)).toEqual([{ action: 'publish' }, { action: 'publish' }]);
 	const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
 	expect(results.violations).toEqual([]);
 });
