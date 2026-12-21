@@ -73,7 +73,7 @@ const PAGE = {
 	button: 'Actualizar la web'
 };
 /** The row on top of "Obras", above its headings: the button that opens the page, and how it went. */
-const LINK_ROW = { link: 'A1:C1', status: 'D1:H1' };
+const LINK_ROW = { link: 'A1:C1', status: 'D1:H1', lock: 'Botón «Actualizar la web»' };
 
 /** A cell's text, without spaces around it or doubled inside it. */
 const tidy = (value) =>
@@ -479,6 +479,13 @@ function buildLinkRow(book) {
 		.setHorizontalAlignment('center')
 		.setRichTextValue(pageLink(button));
 	sheet.getRange(LINK_ROW.status).merge().setWrap(true).setFontSize(10);
+	// Only the owner, and so this script, may change the row: clicking the button shows icons to
+	// edit or remove its link right next to it, and a slip there would undo the button.
+	for (const old of sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE))
+		if (old.getDescription() === LINK_ROW.lock) old.remove();
+	const lock = sheet.getRange('1:1').protect().setDescription(LINK_ROW.lock);
+	lock.removeEditors(lock.getEditors());
+	if (lock.canDomainEdit()) lock.setDomainEdit(false);
 	sheet.setRowHeight(1, 44);
 	sheet.setFrozenRows(headingsRow(sheet.getDataRange().getValues()) + 1);
 	showOnLinkRow(book.getSheetByName(PUBLISH_TAB));
