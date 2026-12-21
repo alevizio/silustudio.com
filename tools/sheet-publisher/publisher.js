@@ -937,6 +937,25 @@ function raw(path, ref) {
 }
 
 /**
+ * Fetches an address of GitHub's API. Now and then Google cannot reach it at all for a moment
+ * ("Address unavailable", 21 Dec 2026): it tries twice more, a few seconds apart, and then says
+ * so plainly instead of as a technical failure.
+ */
+function reachGitHub(address, options) {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return UrlFetchApp.fetch(address, options);
+		} catch (error) {
+			console.error(error);
+			if (attempt === 3) {
+				throw new Friendly('no pude conectarme con GitHub. Probá de nuevo en unos minutos.');
+			}
+			Utilities.sleep(3000 * attempt);
+		}
+	}
+}
+
+/**
  * A call to GitHub's API for the repository. Returns the answer, or nothing when the answer's
  * status is one of `allowed` (an expected refusal); throws on any other error.
  */
@@ -958,7 +977,7 @@ function github(method, path, body, allowed = [], accept = 'application/vnd.gith
 		options.contentType = 'application/json';
 		options.payload = JSON.stringify(body);
 	}
-	const response = UrlFetchApp.fetch(`https://api.github.com/repos/${REPO}/${path}`, options);
+	const response = reachGitHub(`https://api.github.com/repos/${REPO}/${path}`, options);
 	const status = response.getResponseCode();
 	const headers = response.getHeaders();
 	const expires =
