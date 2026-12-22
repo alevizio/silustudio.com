@@ -51,7 +51,7 @@ npm run test:e2e   # builds the site, then runs every page through Playwright an
 
 ## Where the site is served from
 
-- **GitHub Pages.** Every push to `main` builds the site and publishes it at https://www.silustudio.com (`.github/workflows/deploy.yml`). Before building, the workflow checks the works against the rules every version of the sheet must keep (`src/lib/content/works.spec.ts`); it runs no other test, so run the checks and tests yourself before pushing code.
+- **GitHub Pages.** Every push to `main` builds the site and publishes it at https://www.silustudio.com (`.github/workflows/deploy.yml`). Before building, the workflow checks the works against the rules every version of the sheet must keep (`src/lib/content/works.spec.ts`); it runs no other test, so run the checks and tests yourself before pushing code. It keeps the photos it made at every size between deploys (`node_modules/.cache/imagetools`, in the Actions cache): making them all again takes about 20 minutes, so only new or changed photos are made.
 - **`main` moves by itself.** Each time the artists publish from the sheet, it adds a commit to `main` ("chore(works): publish from the sheet"). Pull before you push.
 - **The domain** silustudio.com is registered at Squarespace Domains, in the artists' Squarespace account, which also holds its DNS: four A and four AAAA records for GitHub Pages at the root, `www` pointing to `alevizio.github.io`, and Google Workspace's MX records for the email, which nothing here touches.
 
