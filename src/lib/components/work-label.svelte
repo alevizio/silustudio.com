@@ -45,7 +45,7 @@
 	What a gallery writes beside a work: its tag, title, size and material, and the way to ask
 	about it. It is kept slim and quiet, because the photos are the page.
 -->
-<div class={cn('flex flex-col gap-8', className)}>
+<div class={cn('flex flex-col gap-8 wrap-anywhere', className)}>
 	<div class="flex flex-col items-start gap-4">
 		{#if work.status}
 			<WorkStatus status={work.status} {lang} />

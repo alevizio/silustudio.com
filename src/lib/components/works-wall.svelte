@@ -62,7 +62,9 @@
 					travels && 'travelling-photo'
 				]}
 			/>
-			<div class="flex flex-col items-center gap-1.5 text-center">
+			<!-- Long text with no spaces, like a link pasted in the wrong column, wraps instead of
+			     widening the wall past a phone's screen (21 Dec 2026). -->
+			<div class="flex flex-col items-center gap-1.5 text-center wrap-anywhere">
 				<p class="text-label text-ink uppercase">
 					<a
 						href={workHref(lang, work.slug)}
