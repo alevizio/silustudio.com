@@ -247,7 +247,8 @@ describe('problemsOf', () => {
 			row(7, { code: 'obra-72', onSite: true }),
 			row(8, { code: 'obra-73', onSite: true, photos: FOLDER }),
 			row(9, { code: 'obra-74', onSite: true, photos: FOLDER }),
-			row(10, {})
+			row(10, {}),
+			row(11, { code: 'obra-15', onSite: false, dimensions: FOLDER })
 		];
 		const { blocking, notes } = publisher.problemsOf(rows, {
 			catalog: new Set(['guijarro', 'cause']),
@@ -262,7 +263,10 @@ describe('problemsOf', () => {
 			7: [expect.stringContaining('hace falta el enlace a la carpeta de sus fotos')],
 			8: ['Fila 8 (obra-73): no puedo abrir su carpeta de fotos.'],
 			9: ['Fila 9 (obra-74): su carpeta de fotos no tiene fotos adentro.'],
-			10: ['Fila 10: falta el Código, o un Título para armarlo.']
+			10: ['Fila 10: falta el Código, o un Título para armarlo.'],
+			11: [
+				'Fila 11 (obra-15): en «Medidas» hay un enlace. El enlace a la carpeta de fotos va en «Fotos en Google Drive».'
+			]
 		});
 		expect(notes).toEqual([]);
 	});

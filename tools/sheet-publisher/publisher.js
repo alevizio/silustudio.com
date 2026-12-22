@@ -233,6 +233,15 @@ const problemsOf = (rows, { catalog, photographed, folders }) => {
 			stop(row, `${name}: ese Código ya está en la fila ${first[row.code]}.`);
 		} else first[row.code] = row.line;
 		if (!row.title && !UNTITLED.test(row.code)) stop(row, `${name}: falta el Título.`);
+		// A link pasted one column too early would show as the work's size (21 Dec 2026).
+		for (const key of ['title', 'medium', 'mediumEn', 'dimensions']) {
+			if (/https?:\/\//i.test(row[key])) {
+				stop(
+					row,
+					`${name}: en «${COLUMNS[key]}» hay un enlace. El enlace a la carpeta de fotos va en «${COLUMNS.photos}».`
+				);
+			}
+		}
 		if (row.status && !TAGS.includes(row.status)) {
 			stop(row, `${name}: «${row.status}» no es una de las etiquetas (${TAGS.join(', ')}).`);
 		}
