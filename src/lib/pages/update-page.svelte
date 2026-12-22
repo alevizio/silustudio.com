@@ -31,7 +31,7 @@
 	/** Spanish only: the page is a tool of the artists, not a page for visitors. */
 	const WORDS = {
 		title: 'Actualizar la web',
-		lead: 'Escribí los cambios en la hoja «Silu Obras». Después tocá «Actualizar la web»: en unos 20 minutos están en la web.',
+		lead: 'Escribí los cambios en la hoja «Silu Obras». Después tocá «Actualizar la web»: en unos 5 minutos están en la web.',
 		publish: 'Actualizar la web',
 		publishing: 'Publicando…',
 		notConnected: 'Esta página todavía no está conectada con la hoja. Avisale a Ale.',

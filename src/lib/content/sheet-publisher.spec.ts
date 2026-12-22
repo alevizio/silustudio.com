@@ -434,14 +434,14 @@ describe('the page silustudio.com/actualizar', () => {
 
 	it('answers with the tab "Publicar", its problems one by one', () => {
 		const cells = {
-			state: 'Publicando: la web se actualiza en unos 20 minutos.',
+			state: 'Publicando: la web se actualiza en unos 5 minutos.',
 			when: '30/11/2026 14:05',
 			changed: 'Nuevas: Marea.',
 			problems: 'Fila 12 (marea): falta la carpeta.\nFila 14 (ola):  falta el título.'
 		};
 		expect(publisher.statusOf(cells, 'deploying')).toEqual({
 			phase: 'deploying',
-			state: 'Publicando: la web se actualiza en unos 20 minutos.',
+			state: 'Publicando: la web se actualiza en unos 5 minutos.',
 			when: '30/11/2026 14:05',
 			changed: 'Nuevas: Marea.',
 			problems: ['Fila 12 (marea): falta la carpeta.', 'Fila 14 (ola): falta el título.']

@@ -6,7 +6,7 @@ const URL = 'https://script.google.com/macros/s/test/exec';
 const STATUS = {
 	ok: true,
 	phase: 'deploying',
-	state: 'Publicando: la web se actualiza en unos 20 minutos.',
+	state: 'Publicando: la web se actualiza en unos 5 minutos.',
 	when: '30/11/2026 14:05',
 	changed: 'Nuevas: Marea.',
 	problems: ['Fila 12 (marea): falta la carpeta.']

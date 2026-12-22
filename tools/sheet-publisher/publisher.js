@@ -4,7 +4,7 @@
  * It reads the public columns of the tab "Obras", brings the photos of each work's Drive folder
  * at web size, and saves both to the site's GitHub repository in one commit. That commit starts
  * the site's deploy (.github/workflows/deploy.yml), which checks the works, rebuilds the two PDF
- * catalogs and publishes the site, in about twenty minutes.
+ * catalogs and publishes the site, in about three minutes.
  *
  * The artists publish when they choose to, never by themselves: once they are done with the
  * sheet, they choose "Actualizar la web" in its menu "Web", the menu's only item (Ale, 21 Dec
@@ -43,8 +43,11 @@ const MOST_PHOTOS = 12;
 const MOST_REMOVED = 5;
 /** Time a run may spend bringing photos, in milliseconds. Apps Script stops a run at six minutes. */
 const PHOTO_TIME = 4 * 60 * 1000;
-/** About how long the site takes to publish a commit, as the artists are told (12 to 22 minutes). */
-const DEPLOY_MINUTES = 20;
+/**
+ * About how long the site takes to publish a commit, as the artists are told: about three minutes,
+ * a little more with new photos, and the site's own cache can show the old pages a moment longer.
+ */
+const DEPLOY_MINUTES = 5;
 const DEPLOYING = `Publicando: la web se actualiza en unos ${DEPLOY_MINUTES} minutos.`;
 
 /** The columns of "Obras" the site takes, by their heading. The others never leave the sheet. */
@@ -667,7 +670,7 @@ function publish() {
 		});
 		ScriptApp.newTrigger('checkDeploy')
 			.timeBased()
-			.after(5 * 60 * 1000)
+			.after(3 * 60 * 1000)
 			.create();
 	} catch (error) {
 		console.error(error);
@@ -880,7 +883,7 @@ function tokenNotes() {
 }
 
 /**
- * Five minutes after a commit: says whether the deploy published it, and if not, why. Asks
+ * Three minutes after a commit: says whether the deploy published it, and if not, why. Asks
  * again every three minutes while the deploy is still running, for about forty minutes.
  */
 function checkDeploy() {

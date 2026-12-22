@@ -6,7 +6,7 @@ import PublishStatus from './publish-status.svelte';
 
 const status = (fields: Partial<Status>): Status => ({
 	phase: 'deploying',
-	state: 'Publicando: la web se actualiza en unos 20 minutos.',
+	state: 'Publicando: la web se actualiza en unos 5 minutos.',
 	when: '30/11/2026 14:05',
 	changed: '',
 	problems: [],
@@ -18,7 +18,7 @@ describe('publish-status.svelte', () => {
 		render(PublishStatus, { status: status({}) });
 		await expect
 			.element(page.getByRole('status'))
-			.toHaveTextContent('Publicando: la web se actualiza en unos 20 minutos.');
+			.toHaveTextContent('Publicando: la web se actualiza en unos 5 minutos.');
 		await expect.element(page.getByText('Última vez · 30/11/2026 14:05')).toBeVisible();
 	});
 

@@ -22,7 +22,7 @@ const sentActions = (fetch: ReturnType<typeof script>) =>
 const publishing = {
 	ok: true,
 	phase: 'deploying',
-	state: 'Publicando: la web se actualiza en unos 20 minutos.',
+	state: 'Publicando: la web se actualiza en unos 5 minutos.',
 	when: '30/11/2026 14:05',
 	changed: 'Nuevas: Marea.',
 	problems: ['Fila 12 (ola): falta el enlace a la carpeta de sus fotos.']
@@ -57,7 +57,7 @@ describe('update-page.svelte', () => {
 		await publish();
 		await expect
 			.element(page.getByRole('status'))
-			.toHaveTextContent('Publicando: la web se actualiza en unos 20 minutos.');
+			.toHaveTextContent('Publicando: la web se actualiza en unos 5 minutos.');
 		await expect.element(page.getByText('Nuevas: Marea.')).toBeVisible();
 		await expect.element(page.getByText(/^Fila 12 \(ola\)/)).toBeVisible();
 		expect(JSON.parse(String(fetch.mock.calls[0][1].body))).toEqual({ action: 'publish' });
@@ -119,7 +119,7 @@ describe('update-page.svelte', () => {
 		render(UpdatePage, { url: URL });
 		await expect
 			.element(page.getByRole('status'))
-			.toHaveTextContent('Publicando: la web se actualiza en unos 20 minutos.');
+			.toHaveTextContent('Publicando: la web se actualiza en unos 5 minutos.');
 		expect(sentActions(fetch)[0]).toBe('publish');
 		// Reloading the page does not publish again.
 		expect(window.location.search).toBe('');

@@ -1117,7 +1117,7 @@ test('the artists publish from the page with one button, and see how it goes', a
 		{
 			ok: true,
 			phase: 'deploying',
-			state: 'Publicando: la web se actualiza en unos 20 minutos.',
+			state: 'Publicando: la web se actualiza en unos 5 minutos.',
 			when: '30/11/2026 14:05',
 			changed: 'Nuevas: Marea.',
 			problems: ['Fila 12 (ola): falta el enlace a la carpeta de sus fotos.']
@@ -1156,7 +1156,7 @@ test('the button of the sheet opens the page, which publishes at once and only o
 			json: {
 				ok: true,
 				phase: 'deploying',
-				state: 'Publicando: la web se actualiza en unos 20 minutos.',
+				state: 'Publicando: la web se actualiza en unos 5 minutos.',
 				when: '21/12/2026 18:30',
 				changed: 'Cambiadas: Guijarro.',
 				problems: []
