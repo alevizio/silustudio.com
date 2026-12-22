@@ -71,7 +71,11 @@ describe('work-page.svelte', () => {
 	});
 
 	it('leaves the tag out until a status is known, then shows it', async () => {
-		const { container, unmount } = render(WorkPage, { lang: 'es', work: duna });
+		// Its status as the sheet has it today does not matter: the test sets none, then one.
+		const { container, unmount } = render(WorkPage, {
+			lang: 'es',
+			work: { ...duna, status: undefined }
+		});
 		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
 		expect(container.textContent).not.toMatch(/Vendida|Reservada|Disponible/);
 		unmount();
