@@ -7,14 +7,13 @@
  * catalogs and publishes the site, in about twenty minutes.
  *
  * The artists publish when they choose to, never by themselves: once they are done with the
- * sheet, they press the button "Actualizar la web" on top of the tab "Obras" (Ale, 21 Dec 2026).
- * It is a link that opens the page silustudio.com/actualizar, which publishes at once and says
- * how it goes. A button drawn in the sheet would run this script as whoever presses it, so Google
- * would first ask them for permission, and it would not work in the Sheets app on a phone. The
- * page reaches this script as a web app (`doPost`) that runs as the sheet's owner, and has no
- * password, because all it can do is publish what the sheet already says. The row of the button
- * and the tab "Publicar" say, in Spanish, how the last publication went and which rows need
- * fixing.
+ * sheet, they choose "Actualizar la web" in its menu "Web", the menu's only item (Ale, 21 Dec
+ * 2026). A menu runs the script as whoever clicks it, so the first time Google asks each of them
+ * for permission (the guide shows how), and the Sheets app on a phone has no menus. The page
+ * silustudio.com/actualizar publishes too: it reaches this script as a web app (`doPost`) that
+ * runs as the sheet's owner, and has no password, because all it can do is publish what the
+ * sheet already says. The tab "Publicar" says, in Spanish, how the last publication went and
+ * which rows need fixing.
  *
  * Safe by design:
  * - Only the public columns leave the sheet. Precio and Notas never do.
@@ -66,14 +65,17 @@ const CODE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const UNTITLED = /^obra-\d+$/;
 
 /** The cells of the tab "Publicar". */
-const CELLS = { page: 'B4', state: 'B5', when: 'B6', changed: 'B7', problems: 'B8' };
-/** The page the artists publish with: opened with "?publicar", it publishes at once. */
-const PAGE = {
-	url: 'https://www.silustudio.com/actualizar/?publicar',
-	button: 'Actualizar la web'
+const CELLS = { how: 'B4', state: 'B5', when: 'B6', changed: 'B7', problems: 'B8' };
+/** The one item of the menu "Web": it publishes. */
+const MENU_ITEM = 'Actualizar la web';
+/**
+ * The row earlier versions put on top of "Obras" (a tick box, then a button), told by its text,
+ * and the protection of the button's row.
+ */
+const OLD_TOP_ROW = {
+	texts: ['Publicar en la web', 'Actualizar la web'],
+	lock: 'Botón «Actualizar la web»'
 };
-/** The row on top of "Obras", above its headings: the button that opens the page, and how it went. */
-const LINK_ROW = { link: 'A1:C1', status: 'D1:H1', lock: 'Botón «Actualizar la web»' };
 
 /** A cell's text, without spaces around it or doubled inside it. */
 const tidy = (value) =>
@@ -109,18 +111,6 @@ const statusOf = (cells, phase) => ({
 		.filter((line) => line && line !== 'Nada.')
 });
 
-/** What the row on top of "Obras" says next to its button: the tab "Publicar" in a few lines. */
-const rowText = (cells) => {
-	const { state, when, changed, problems } = statusOf(cells);
-	return [
-		when ? `${state} (${when})` : state,
-		changed,
-		...problems.map((problem) => `Para revisar: ${problem}`)
-	]
-		.filter(Boolean)
-		.join('\n');
-};
-
 /** A technique or a size the way the site writes them: with no full stop at the end. */
 const label = (value) => tidy(value).replace(/\.+$/, '');
 
@@ -153,7 +143,7 @@ const folderIdOf = (address) => {
 
 /**
  * Where the headings of the tab "Obras" are, from 0: the first row with the heading «Código».
- * The row with the link to the page sits above them.
+ * Until 21 Dec 2026 a row of its own sat above them.
  */
 const headingsRow = (values) =>
 	Math.max(
@@ -404,15 +394,27 @@ class Friendly extends Error {}
  * ------------------------------------------------------------------------------------- */
 
 /**
- * The sheet's own menu, for setting it up. The artists never need it: a menu runs the script as
- * whoever clicks it, so Google would first ask them for permission. They publish with the page.
+ * The menu "Web", with the one thing the artists do there. The owner sets the sheet up from the
+ * script editor (`setUp`), so the menu holds nothing else.
  */
 function onOpen() {
-	SpreadsheetApp.getUi()
-		.createMenu('Web')
-		.addItem('Conectar con GitHub…', 'connectGitHub')
-		.addItem('Activar la publicación', 'setUp')
-		.addToUi();
+	SpreadsheetApp.getUi().createMenu('Web').addItem(MENU_ITEM, 'updateWeb').addToUi();
+}
+
+/**
+ * The menu "Web", "Actualizar la web": publishes, as whoever chose it, and says how it went in a
+ * note at the bottom of the sheet. The tab "Publicar" has the details.
+ */
+function updateWeb() {
+	// Google lets people grant only some of the permissions; publishing needs every one.
+	if (ScriptApp.requireAllScopes) ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+	publish();
+	const { state, problems } = statusOf(statusCells(spreadsheet().getSheetByName(PUBLISH_TAB)));
+	const details =
+		problems.length > 0
+			? `Hay filas para revisar: mirá la pestaña «${PUBLISH_TAB}».`
+			: `Los detalles están en la pestaña «${PUBLISH_TAB}».`;
+	SpreadsheetApp.getActive().toast(`${state} ${details}`, MENU_ITEM, 20);
 }
 
 /**
@@ -427,91 +429,32 @@ function spreadsheet() {
 }
 
 /**
- * Builds the tab "Publicar" and the row on top of "Obras" with the button to the page. Run once,
- * from the menu "Web". The sheet never publishes by itself (Ale, 30 Nov and 21 Dec 2026), so
- * this also removes every trigger an earlier version started: the hourly one, and the one of the
- * tick boxes the page replaced.
+ * Sets the sheet up: builds the tab "Publicar", and takes away what earlier versions added. Run
+ * by the owner from the script editor (Extensiones, Apps Script: setUp, Ejecutar). The sheet
+ * never publishes by itself (Ale, 30 Nov and 21 Dec 2026), so this also removes every trigger an
+ * earlier version started: the hourly one, and the one of the tick boxes.
  */
 function setUp() {
 	const book = SpreadsheetApp.getActive();
 	PropertiesService.getScriptProperties().setProperty('sheet', book.getId());
 	buildPublishTab(book);
-	buildLinkRow(book);
+	removeOldTopRow(book);
 	for (const trigger of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(trigger);
-	SpreadsheetApp.getUi().alert(
-		`Listo: se publica con el botón «${PAGE.button}», arriba de todo en «${WORKS_TAB}».`
-	);
+	book.toast(`Listo: se publica con el menú Web, «${MENU_ITEM}».`);
 }
 
-/** The link to the page, as a cell shows it: as a link, or in the given style. */
-function pageLink(style) {
-	const link = SpreadsheetApp.newRichTextValue().setText(PAGE.button).setLinkUrl(PAGE.url);
-	return (style ? link.setTextStyle(style) : link).build();
-}
-
-/**
- * Puts the row with the button to the page on top of "Obras", above its headings, and keeps both
- * rows in view while the tab scrolls. A row already there, as the earlier tick box, is reused.
- */
-function buildLinkRow(book) {
+/** Takes away the row an earlier version put on top of "Obras", above its headings. */
+function removeOldTopRow(book) {
 	const sheet = book.getSheetByName(WORKS_TAB);
 	if (!sheet) return;
-	if (headingsRow(sheet.getDataRange().getValues()) === 0) sheet.insertRowBefore(1);
-	sheet
-		.getRange(1, 1, 1, sheet.getMaxColumns())
-		.breakApart()
-		.clear()
-		.clearDataValidations()
-		.setBackground('#efe9dd')
-		.setFontColor('#23211e')
-		.setVerticalAlignment('middle');
-	// A link dressed as a button: dark, with light letters, as on the page it opens.
-	const button = SpreadsheetApp.newTextStyle()
-		.setForegroundColor('#ffffff')
-		.setUnderline(false)
-		.setBold(true)
-		.setFontSize(12)
-		.build();
-	sheet
-		.getRange(LINK_ROW.link)
-		.merge()
-		.setBackground('#23211e')
-		.setHorizontalAlignment('center')
-		.setRichTextValue(pageLink(button));
-	sheet.getRange(LINK_ROW.status).merge().setWrap(true).setFontSize(10);
-	// Only the owner, and so this script, may change the row: clicking the button shows icons to
-	// edit or remove its link right next to it, and a slip there would undo the button.
-	for (const old of sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE))
-		if (old.getDescription() === LINK_ROW.lock) old.remove();
-	const lock = sheet.getRange('1:1').protect().setDescription(LINK_ROW.lock);
-	lock.removeEditors(lock.getEditors());
-	if (lock.canDomainEdit()) lock.setDomainEdit(false);
-	sheet.setRowHeight(1, 44);
-	sheet.setFrozenRows(headingsRow(sheet.getDataRange().getValues()) + 1);
-	showOnLinkRow(book.getSheetByName(PUBLISH_TAB));
-}
-
-/** Keeps the GitHub token in the script's settings, after checking that it opens the repository. */
-function connectGitHub() {
-	const ui = SpreadsheetApp.getUi();
-	const answer = ui.prompt(
-		'Conectar con GitHub',
-		'Pegá el token de GitHub que tiene permiso sobre el repositorio silustudio.com.',
-		ui.ButtonSet.OK_CANCEL
-	);
-	if (answer.getSelectedButton() !== ui.Button.OK) return;
-	const token = answer.getResponseText().trim();
-	const response = UrlFetchApp.fetch(`https://api.github.com/repos/${REPO}`, {
-		headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
-		muteHttpExceptions: true
-	});
-	const repo = response.getResponseCode() === 200 ? JSON.parse(response.getContentText()) : null;
-	if (!repo?.permissions?.push) {
-		ui.alert('Ese token no puede escribir en el repositorio silustudio.com. No lo guardé.');
-		return;
-	}
-	PropertiesService.getScriptProperties().setProperty('GITHUB_TOKEN', token);
-	ui.alert('Conectado con GitHub.');
+	const values = sheet.getDataRange().getValues();
+	const old =
+		headingsRow(values) === 1 && values[0].some((cell) => OLD_TOP_ROW.texts.includes(tidy(cell)));
+	if (!old) return;
+	for (const lock of sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE))
+		if (lock.getDescription() === OLD_TOP_ROW.lock) lock.remove();
+	sheet.deleteRow(1);
+	sheet.setFrozenRows(1);
 }
 
 /**
@@ -553,25 +496,23 @@ function answer(body) {
 	);
 }
 
-/** The tab "Publicar": the link to the page, how the last publication went, and how it all works. */
+/** The tab "Publicar": how to publish, how the last publication went, and how it all works. */
 function buildPublishTab(book) {
 	// After "Obras", the tab the artists work in, so the sheet opens on that one.
 	const tab =
 		book.getSheetByName(PUBLISH_TAB) || book.insertSheet(PUBLISH_TAB, book.getNumSheets());
 	tab.clear();
-	// An earlier version had a tick box here.
-	tab.getRange(CELLS.page).clearDataValidations();
 	tab.getRange('A1').setValue('Publicar en la web').setFontSize(16).setFontWeight('bold');
 	tab
 		.getRange('A2')
 		.setValue(
-			`Escribí en la hoja «${WORKS_TAB}» como siempre. Cuando termines, tocá el botón «${PAGE.button}», arriba de todo en «${WORKS_TAB}», o el enlace de acá abajo: se abre la página de la web, que publica enseguida y te dice cómo va. Tarda unos ${DEPLOY_MINUTES} minutos. Acá abajo también ves cómo va.`
+			`Escribí en la hoja «${WORKS_TAB}» como siempre. Cuando termines, elegí en el menú «Web» la opción «${MENU_ITEM}». La primera vez, Google te pide permiso: aceptalo. Tarda unos ${DEPLOY_MINUTES} minutos. Acá abajo ves cómo va.`
 		);
 	tab
 		.getRange('A4:A8')
 		.setValues([['Publicar'], ['Estado'], ['Última vez'], ['Qué cambió'], ['Para revisar']])
 		.setFontWeight('bold');
-	tab.getRange(CELLS.page).setRichTextValue(pageLink());
+	tab.getRange(CELLS.how).setValue(`Menú «Web», «${MENU_ITEM}»`);
 	tab
 		.getRange('A10:A16')
 		.setValues([
@@ -614,17 +555,9 @@ function show(report) {
 	if (report.problems !== undefined) {
 		tab.getRange(CELLS.problems).setValue(report.problems.join('\n') || 'Nada.');
 	}
-	showOnLinkRow(tab);
 }
 
-/** Repeats the tab "Publicar" in a few lines next to the button on top of "Obras", if it is there. */
-function showOnLinkRow(tab) {
-	const sheet = spreadsheet().getSheetByName(WORKS_TAB);
-	if (!sheet || tidy(sheet.getRange(LINK_ROW.link).getValue()) !== PAGE.button) return;
-	sheet.getRange(LINK_ROW.status).setValue(rowText(statusCells(tab)));
-}
-
-/** Publishes the sheet, when the page asks. */
+/** Publishes the sheet: from the menu "Web", or when the page asks. */
 function publish() {
 	const lock = LockService.getScriptLock();
 	if (!lock.tryLock(5000)) {
@@ -903,8 +836,7 @@ function reachGitHub(address, options) {
 function github(method, path, body, allowed = [], accept = 'application/vnd.github+json') {
 	const settings = PropertiesService.getScriptProperties();
 	const token = settings.getProperty('GITHUB_TOKEN');
-	if (!token)
-		throw new Friendly('falta conectar la hoja con GitHub (menú Web, Conectar con GitHub).');
+	if (!token) throw new Friendly('falta conectar la hoja con GitHub: pedile a Ale que lo haga.');
 	const options = {
 		method,
 		headers: {

@@ -1,7 +1,7 @@
 /*
  * Brings the works from the Google Sheet "Silu Obras" into the site, by hand.
  *
- * The artists publish with the page /actualizar, through the sheet's script (tools/sheet-publisher),
+ * The artists publish from the sheet's menu "Web", with its script (tools/sheet-publisher),
  * which writes the same file this command writes. This command is for a developer who wants
  * the sheet's rows without waiting for that, or to read a downloaded copy:
  *
@@ -84,7 +84,7 @@ export const parseCsv = (text: string): string[][] => {
  * problem found, each with the number of its row in the sheet.
  */
 export const worksFromSheet = (table: string[][]): SheetRow[] => {
-	// The headings are the first row with «Código»: the row with the link to the page sits above them.
+	// The headings are the first row with «Código»: until 21 Dec 2026 a row of its own sat above them.
 	const top = Math.max(
 		0,
 		table.findIndex((row) => row.some((cell) => cell.trim() === COLUMNS.code))
