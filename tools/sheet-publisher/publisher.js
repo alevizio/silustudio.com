@@ -895,35 +895,37 @@ function checkDeploy() {
 	if (!sha) return;
 	const checks = Number(settings.getProperty('deployChecks') || 0) + 1;
 	settings.setProperty('deployChecks', String(checks));
+	// The next check is set before GitHub is asked: when Google cannot reach GitHub, or stops this
+	// run on its side (21 Dec 2026), the sheet asks again instead of saying "Publicando" for good.
+	// Once the deploy is known, that next check finds nothing to do.
+	if (checks < 12)
+		ScriptApp.newTrigger('checkDeploy')
+			.timeBased()
+			.after(3 * 60 * 1000)
+			.create();
 	try {
 		const run = github('GET', `actions/runs?head_sha=${sha}&event=push`).workflow_runs[0];
-		if (!run || run.status !== 'completed') {
-			if (checks < 12) {
-				ScriptApp.newTrigger('checkDeploy')
-					.timeBased()
-					.after(3 * 60 * 1000)
-					.create();
-				return;
-			}
+		if (run?.status === 'completed') {
+			const report =
+				run.conclusion === 'success'
+					? { phase: 'done', state: 'Listo: ya está en la web.' }
+					: {
+							phase: 'failed',
+							state: `No se publicó. La web sigue como estaba y Ale recibió un aviso de GitHub.${failureOf(sha)}`
+						};
 			settings.deleteProperty('deploying');
-			show({
-				phase: 'slow',
-				state: 'La web todavía no terminó de publicarse. Ale puede mirarlo en GitHub.'
-			});
+			show(report);
 			return;
 		}
-		settings.deleteProperty('deploying');
-		if (run.conclusion === 'success') {
-			show({ phase: 'done', state: 'Listo: ya está en la web.' });
-			return;
-		}
-		show({
-			phase: 'failed',
-			state: `No se publicó. La web sigue como estaba y Ale recibió un aviso de GitHub.${failureOf(sha)}`
-		});
 	} catch (error) {
 		console.error(error);
 	}
+	if (checks < 12) return;
+	settings.deleteProperty('deploying');
+	show({
+		phase: 'slow',
+		state: 'La web todavía no terminó de publicarse. Ale puede mirarlo en GitHub.'
+	});
 }
 
 /** What the deploy said went wrong, from the errors it marked, if any. */
