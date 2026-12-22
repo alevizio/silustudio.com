@@ -84,7 +84,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Soporte de metal y goma endurecido con resina y fibra de vidrio, revestido en monolítico liviano",
 		"mediumEn": "Metal and rubber support hardened with resin and fibreglass, coated in lightweight monolithic render",
 		"dimensions": "120 × 120 × 20 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -211,8 +211,8 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 	{
 		"code": "pables",
 		"title": "Pables",
-		"medium": "",
-		"mediumEn": "",
+		"medium": "Madera tallada revestida en arenas u oxidos y minerales",
+		"mediumEn": "Carved wood coated with sands, oxides, and minerals",
 		"dimensions": "",
 		"status": "",
 		"onSite": true,
@@ -224,17 +224,17 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "",
 		"mediumEn": "",
 		"dimensions": "",
-		"status": "",
-		"onSite": true,
-		"inPdf": true
+		"status": "Vendida",
+		"onSite": false,
+		"inPdf": false
 	},
 	{
 		"code": "ser-antiguo",
 		"title": "Ser antiguo (díptico)",
 		"medium": "",
 		"mediumEn": "",
-		"dimensions": "",
-		"status": "",
+		"dimensions": "202c x 140cm x 40cm",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -244,7 +244,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Tela endurecida con resina sobre madera, revestida con arena",
 		"mediumEn": "Fabric hardened with resin on wood, coated in sand",
 		"dimensions": "225 × 90 × 18 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -261,10 +261,10 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 	{
 		"code": "obra-08",
 		"title": "",
-		"medium": "",
-		"mediumEn": "",
-		"dimensions": "",
-		"status": "",
+		"medium": "Metal galvanizado",
+		"mediumEn": "Galvanized metal",
+		"dimensions": "95cm x 10cm",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -311,10 +311,10 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 	{
 		"code": "obra-15",
 		"title": "",
-		"medium": "",
-		"mediumEn": "",
-		"dimensions": "",
-		"status": "",
+		"medium": "Metal Galvanizado",
+		"mediumEn": "Galvanized metal",
+		"dimensions": "https://drive.google.com/drive/folders/1txfG3Xyjr3fQavJcH9hE7O-1o1lMFfwS?dmr=1&ec=wgc-drive-globalnav-goto",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -441,10 +441,10 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 	{
 		"code": "obra-41",
 		"title": "",
-		"medium": "",
-		"mediumEn": "",
-		"dimensions": "",
-		"status": "",
+		"medium": "Soporte de metal y goma rigidizado con resina y fibra de vidrio, revestido ebn Cuarzo",
+		"mediumEn": "Metal and rubber support, stiffened with resin and fiberglass, and coated with quartz",
+		"dimensions": "75cm x 75cm x 20cm",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -704,7 +704,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Soporte de metal y goma endurecido con resina y fibra de vidrio, revestido en óxidos y minerales",
 		"mediumEn": "Metal and rubber support hardened with resin and fibreglass, coated in oxides and minerals",
 		"dimensions": "220 × 70 × 25 cm",
-		"status": "",
+		"status": "Vendida",
 		"onSite": true,
 		"inPdf": false
 	},
@@ -714,7 +714,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Relieve con tela punzada endurecida con resina y fibra de vidrio sobre madera. Revestida con polvo de cuarzo, óxidos y minerales",
 		"mediumEn": "Relief in needle-punched fabric hardened with resin and fibreglass on wood, coated in quartz powder, oxides and minerals",
 		"dimensions": "3 piezas · 100 × 185 × 22 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": false
 	},
@@ -734,7 +734,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Relieve con tela punzada endurecida con resina y fibra de vidrio sobre madera, revestido con texturador, óxidos y minerales",
 		"mediumEn": "Relief in needle-punched fabric hardened with resin and fibreglass on wood, coated in texturing compound, oxides and minerals",
 		"dimensions": "160 × 90 × 12 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": false
 	},
@@ -744,7 +744,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Relieve con tela punzada endurecida con resina y fibra de vidrio sobre madera, revestido con cuarzo molido",
 		"mediumEn": "Relief in needle-punched fabric hardened with resin and fibreglass on wood, coated in ground quartz",
 		"dimensions": "160 × 90 × 6 cm",
-		"status": "",
+		"status": "Vendida",
 		"onSite": true,
 		"inPdf": false
 	},
@@ -764,7 +764,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Madera de Swar tallada y pulida",
 		"mediumEn": "Carved and polished suar wood",
 		"dimensions": "Varias medidas",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": false
 	},
@@ -774,9 +774,9 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Metal y goma endurecido con resina y fibra de vidrio, revestido en monolítico liviano",
 		"mediumEn": "Metal and rubber hardened with resin and fibreglass, coated in lightweight monolithic render",
 		"dimensions": "235 × 85 × 12 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
-		"inPdf": false
+		"inPdf": true
 	},
 	{
 		"code": "recorrido-infinito",
@@ -784,7 +784,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Metal y goma endurecido con resina y fibra de vidrio, pátina de óxidos y minerales",
 		"mediumEn": "Metal and rubber hardened with resin and fibreglass, with a patina of oxides and minerals",
 		"dimensions": "140 × 130 × 21 cm",
-		"status": "",
+		"status": "Vendida",
 		"onSite": true,
 		"inPdf": false
 	},
@@ -794,9 +794,9 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Metal y goma endurecido con resina y fibra de vidrio, revestido con monolítico liviano",
 		"mediumEn": "Metal and rubber hardened with resin and fibreglass, coated in lightweight monolithic render",
 		"dimensions": "135 × 120 × 20 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
-		"inPdf": false
+		"inPdf": true
 	},
 	{
 		"code": "infinito",
@@ -804,7 +804,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Metal y goma endurecido con resina y fibra de vidrio, revestido con polvo de cuarzo y óxidos",
 		"mediumEn": "Metal and rubber hardened with resin and fibreglass, coated in quartz powder and oxides",
 		"dimensions": "32 × 33 × 35 cm",
-		"status": "",
+		"status": "Vendida",
 		"onSite": true,
 		"inPdf": false
 	},
@@ -814,7 +814,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Metal y goma endurecido con resina y fibra de vidrio, revestido con arena",
 		"mediumEn": "Metal and rubber hardened with resin and fibreglass, coated in sand",
 		"dimensions": "225 × 92 × 23 cm",
-		"status": "",
+		"status": "Vendida",
 		"onSite": true,
 		"inPdf": false
 	},
@@ -824,9 +824,9 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Metal y goma endurecido con resina y fibra de vidrio, revestido con polvo de cuarzo, óxidos y minerales",
 		"mediumEn": "Metal and rubber hardened with resin and fibreglass, coated in quartz powder, oxides and minerals",
 		"dimensions": "150 × 120 × 18 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
-		"inPdf": false
+		"inPdf": true
 	},
 	{
 		"code": "perspectivas",
@@ -834,9 +834,9 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Soporte de madera tallada, revestido en madre perla blanca",
 		"mediumEn": "Carved wood support coated in white mother of pearl",
 		"dimensions": "120 × 100 × 5 cm",
-		"status": "",
+		"status": "Disponible",
 		"onSite": true,
-		"inPdf": false
+		"inPdf": true
 	},
 	{
 		"code": "simbiosis",
@@ -844,7 +844,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"medium": "Relieve con tela punzada endurecida con resina y fibra de vidrio sobre madera, revestido con arena",
 		"mediumEn": "Relief in needle-punched fabric hardened with resin and fibreglass on wood, coated in sand",
 		"dimensions": "220 × 90 × 15 cm",
-		"status": "",
+		"status": "Vendida",
 		"onSite": true,
 		"inPdf": false
 	},
