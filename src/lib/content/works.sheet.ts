@@ -300,11 +300,11 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 	},
 	{
 		"code": "obra-14",
-		"title": "",
-		"medium": "",
-		"mediumEn": "Madera tallada",
-		"dimensions": "",
-		"status": "",
+		"title": "Pabble madera",
+		"medium": "Madera Tallada",
+		"mediumEn": "Carved wood",
+		"dimensions": "medidas varias",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
