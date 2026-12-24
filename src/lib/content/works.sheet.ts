@@ -313,7 +313,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"title": "",
 		"medium": "Metal Galvanizado",
 		"mediumEn": "Galvanized metal",
-		"dimensions": "https://drive.google.com/drive/folders/1txfG3Xyjr3fQavJcH9hE7O-1o1lMFfwS?dmr=1&ec=wgc-drive-globalnav-goto",
+		"dimensions": "",
 		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
