@@ -291,7 +291,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 	{
 		"code": "obra-13",
 		"title": "",
-		"medium": "",
+		"medium": "Madera calada revestida en Madre Perla blanca",
 		"mediumEn": "",
 		"dimensions": "",
 		"status": "",
@@ -736,7 +736,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"dimensions": "160 × 90 × 12 cm",
 		"status": "Disponible",
 		"onSite": true,
-		"inPdf": false
+		"inPdf": true
 	},
 	{
 		"code": "brotar-desde-adentro",
