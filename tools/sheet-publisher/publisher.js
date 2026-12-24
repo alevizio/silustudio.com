@@ -407,7 +407,7 @@ class Friendly extends Error {}
 
 /**
  * The menu "Web", with the one thing the artists do there. The owner sets the sheet up from the
- * script editor (`setUp`), so the menu holds nothing else.
+ * script editor (`setUpSheet`), so the menu holds nothing else.
  */
 function onOpen() {
 	SpreadsheetApp.getUi().createMenu('Web').addItem(MENU_ITEM, 'updateWeb').addToUi();
@@ -429,6 +429,40 @@ function updateWeb() {
 	SpreadsheetApp.getActive().toast(`${state} ${details}`, MENU_ITEM, 20);
 }
 
+/*
+ * The menu of earlier versions. Google makes the menu when the sheet opens, and a click calls its
+ * function by name, so a sheet left open shows that menu until it is reloaded. On 24 Dec 2026
+ * Lucila's, open since before 21 Dec, still had «Publicar ahora», and choosing it said «Función
+ * de script no encontrada: publishNow». Each item now puts today's menu in its place, and
+ * «Publicar ahora» also publishes. «Activar la publicación» set the sheet up, which clears the
+ * tab "Publicar" and stops the deploy check of whoever runs it, so the owner's is `setUpSheet`.
+ */
+function publishNow() {
+	onOpen();
+	updateWeb();
+}
+
+function connectGitHub() {
+	showNewMenu();
+}
+
+function newPagePassword() {
+	showNewMenu();
+}
+
+function setUp() {
+	showNewMenu();
+}
+
+function showNewMenu() {
+	onOpen();
+	SpreadsheetApp.getActive().toast(
+		`Ahora se publica con el menú Web, «${MENU_ITEM}».`,
+		MENU_ITEM,
+		20
+	);
+}
+
 /**
  * The sheet. A web app or a trigger of this script may not have it as the active one, so its
  * id is kept when the publication is set up.
@@ -442,11 +476,11 @@ function spreadsheet() {
 
 /**
  * Sets the sheet up: builds the tab "Publicar", and takes away what earlier versions added. Run
- * by the owner from the script editor (Extensiones, Apps Script: setUp, Ejecutar). The sheet
+ * by the owner from the script editor (Extensiones, Apps Script: setUpSheet, Ejecutar). The sheet
  * never publishes by itself (Ale, 30 Nov and 21 Dec 2026), so this also removes every trigger an
  * earlier version started: the hourly one, and the one of the tick boxes.
  */
-function setUp() {
+function setUpSheet() {
 	const book = SpreadsheetApp.getActive();
 	PropertiesService.getScriptProperties().setProperty('sheet', book.getId());
 	buildPublishTab(book);

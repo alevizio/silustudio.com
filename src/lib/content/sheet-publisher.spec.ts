@@ -424,6 +424,74 @@ describe('the script as Apps Script reads it', () => {
 	});
 });
 
+describe('a sheet left open since an earlier menu', () => {
+	// Google makes the menu when the sheet opens, and a click calls its function by name. Lucila's
+	// sheet, open since before 21 Dec 2026, still had «Publicar ahora» on 24 Dec, and choosing it
+	// said «Función de script no encontrada: publishNow».
+	const OLD_MENUS = [
+		['Publicar ahora', 'publishNow'],
+		['Conectar con GitHub…', 'connectGitHub'],
+		['Activar la publicación', 'setUp'],
+		['Nueva contraseña para la página…', 'newPagePassword']
+	];
+
+	/** The script with Google stubbed: what it shows on screen, and whether it published. */
+	const sheetOpenSince = () => {
+		const seen: string[] = [];
+		const google = vm.createContext({
+			SpreadsheetApp: {
+				getUi: () => ({
+					createMenu: (menu: string) => ({
+						addItem: (item: string, name: string) => ({
+							addToUi: () => seen.push(`menu ${menu}: ${item} = ${name}`)
+						})
+					})
+				}),
+				getActive: () => ({
+					getSheetByName: () => ({}),
+					toast: (text: string) => seen.push(`note ${text}`)
+				})
+			},
+			ScriptApp: {}
+		});
+		vm.runInContext(readFileSync(SCRIPT, 'utf8'), google, { filename: SCRIPT });
+		google.publish = () => seen.push('published');
+		google.statusCells = () => ({
+			state: 'Publicando: la web se actualiza en unos 5 minutos.',
+			when: '',
+			changed: '',
+			problems: 'Nada.'
+		});
+		return { seen, run: (code: string): unknown => vm.runInContext(code, google) };
+	};
+
+	it('still has the function of every item an earlier menu had', () => {
+		const { run } = sheetOpenSince();
+		for (const [, name] of OLD_MENUS) expect(run(`typeof ${name}`)).toBe('function');
+	});
+
+	it('publishes from «Publicar ahora», and puts today’s menu in its place', () => {
+		const { seen, run } = sheetOpenSince();
+		run('publishNow()');
+		expect(seen).toEqual([
+			'menu Web: Actualizar la web = updateWeb',
+			'published',
+			'note Publicando: la web se actualiza en unos 5 minutos. Los detalles están en la pestaña «Publicar».'
+		]);
+	});
+
+	it('only puts today’s menu in place from the items that are gone', () => {
+		for (const name of ['connectGitHub', 'newPagePassword', 'setUp']) {
+			const { seen, run } = sheetOpenSince();
+			run(`${name}()`);
+			expect(seen).toEqual([
+				'menu Web: Actualizar la web = updateWeb',
+				'note Ahora se publica con el menú Web, «Actualizar la web».'
+			]);
+		}
+	});
+});
+
 describe('the page silustudio.com/actualizar', () => {
 	it('takes only a request of the page: an action it knows, and nothing else of it', () => {
 		expect(publisher.parseRequest('{"action":"publish"}')).toEqual({ action: 'publish' });

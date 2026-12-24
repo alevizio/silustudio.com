@@ -41,7 +41,8 @@ export default defineConfig(
 			'@typescript-eslint/no-unused-vars': [
 				'error',
 				{
-					varsIgnorePattern: '^(onOpen|updateWeb|setUp|checkDeploy|doPost|doGet)$'
+					varsIgnorePattern:
+						'^(onOpen|updateWeb|publishNow|connectGitHub|newPagePassword|setUp|setUpSheet|checkDeploy|doPost|doGet)$'
 				}
 			]
 		}
