@@ -263,7 +263,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"title": "",
 		"medium": "Metal galvanizado",
 		"mediumEn": "Galvanized metal",
-		"dimensions": "95cm x 10cm",
+		"dimensions": "95 x 10 cm",
 		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
@@ -305,16 +305,6 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"mediumEn": "",
 		"dimensions": "",
 		"status": "",
-		"onSite": true,
-		"inPdf": true
-	},
-	{
-		"code": "obra-15",
-		"title": "",
-		"medium": "Metal Galvanizado",
-		"mediumEn": "Galvanized metal",
-		"dimensions": "",
-		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
