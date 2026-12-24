@@ -47,7 +47,8 @@ const TICKED = ['TRUE', 'VERDADERO', 'Sí'];
 const UNTICKED = ['FALSE', 'FALSO', 'No'];
 /** What a code may be: lower case words joined by hyphens, as in an address. */
 const CODE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const UNTITLED = /^obra-\d+$/;
+/** The code of a work with no title: obra-07 or obra-112, never obra-7, as the site names it. */
+const UNTITLED = /^obra-(\d{2}|[1-9]\d{2,})$/;
 
 /** Reads CSV text into rows of cells. Handles quoted cells, with commas and line breaks inside. */
 export const parseCsv = (text: string): string[][] => {

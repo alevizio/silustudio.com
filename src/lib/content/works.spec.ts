@@ -116,7 +116,9 @@ describe('the works and the sheet', () => {
 			const work = findWork(row.code);
 			expect(work?.title ?? '', row.code).toBe(row.title);
 			expect(work?.medium?.es ?? '', row.code).toBe(row.medium);
-			expect(work?.medium?.en ?? '', row.code).toBe(row.mediumEn || row.medium);
+			// A technique only in English shows in neither language: on 24 Dec 2026 obra-14 had
+			// «Madera tallada» there and nothing in «Técnica», and this line stopped the deploy.
+			expect(work?.medium?.en ?? '', row.code).toBe(row.medium && (row.mediumEn || row.medium));
 			expect(work?.dimensions?.es ?? '', row.code).toBe(row.dimensions);
 		}
 	});
@@ -178,8 +180,11 @@ describe('photos on disk', () => {
 	});
 
 	it('has full size photos for every work that is not in the catalog', () => {
+		// The sheet names a photo by the kind of file Drive sends (01.png), and the site shows them all.
+		const first = ['jpg', 'jpeg', 'png', 'webp'].map((type) => `01.${type}`);
 		for (const work of WORKS.slice(CATALOG_WORKS.length)) {
-			expect(existsSync(`${ASSETS}/works/${work.slug}/01.jpg`), work.slug).toBe(true);
+			const found = first.some((name) => existsSync(`${ASSETS}/works/${work.slug}/${name}`));
+			expect(found, work.slug).toBe(true);
 		}
 	});
 });

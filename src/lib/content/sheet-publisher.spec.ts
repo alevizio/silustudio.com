@@ -237,23 +237,32 @@ describe('fillCodes', () => {
 });
 
 describe('problemsOf', () => {
+	/** What a work of the PDF catalog always has. */
+	const sized = { medium: 'Peltre', dimensions: '40 x 30 cm' };
+
 	it('says in Spanish, row by row, what keeps a row off the site', () => {
 		const rows = [
 			row(2, { code: 'Mar de Fondo', title: 'Mar de fondo' }),
-			row(3, { code: 'guijarro', title: 'Guijarro' }),
-			row(4, { code: 'guijarro', title: 'Otra vez' }),
+			row(3, { code: 'guijarro', title: 'Guijarro', ...sized }),
+			row(4, { code: 'guijarro', title: 'Otra vez', ...sized }),
 			row(5, { code: 'sin-titulo', onSite: false }),
-			row(6, { code: 'cause', title: 'Cause', status: 'Prestada' }),
+			row(6, { code: 'cause', title: 'Cause', status: 'Prestada', ...sized }),
 			row(7, { code: 'obra-72', onSite: true }),
 			row(8, { code: 'obra-73', onSite: true, photos: FOLDER }),
 			row(9, { code: 'obra-74', onSite: true, photos: FOLDER }),
 			row(10, {}),
-			row(11, { code: 'obra-15', onSite: false, dimensions: FOLDER })
+			row(11, { code: 'obra-15', onSite: false, dimensions: FOLDER }),
+			// The site calls a work with no title by its number in two figures, obra-07.
+			row(12, { code: 'obra-7', photos: FOLDER })
 		];
 		const { blocking, notes } = publisher.problemsOf(rows, {
 			catalog: new Set(['guijarro', 'cause']),
 			photographed: new Set(),
-			folders: { 8: { error: 'no puedo abrir su carpeta de fotos' }, 9: { files: [] } }
+			folders: {
+				8: { error: 'no puedo abrir su carpeta de fotos' },
+				9: { files: [] },
+				12: { files: [photo('a', '01.jpg')] }
+			}
 		});
 		expect(blocking).toEqual({
 			2: [expect.stringContaining('el Código solo puede tener minúsculas sin acentos')],
@@ -266,14 +275,41 @@ describe('problemsOf', () => {
 			10: ['Fila 10: falta el Código, o un Título para armarlo.'],
 			11: [
 				'Fila 11 (obra-15): en «Medidas» hay un enlace. El enlace a la carpeta de fotos va en «Fotos en Google Drive».'
-			]
+			],
+			12: ['Fila 12 (obra-7): falta el Título.']
 		});
 		expect(notes).toEqual([]);
 	});
 
+	it('keeps a catalog work as it is without its technique or size, and notes a technique only in English', () => {
+		// Either would drop the work from the site and stop its deploy, as obra-14's English
+		// technique did on 24 Dec 2026, when «Técnica» was empty.
+		const rows = [
+			row(2, { code: 'guijarro', title: 'Guijarro', dimensions: '40 x 30 cm' }),
+			row(3, { code: 'cause', title: 'Cause', mediumEn: 'Pewter' }),
+			row(4, { code: 'obra-14', mediumEn: 'Madera tallada' }),
+			row(5, { code: 'reencause', title: 'Reencause', onSite: false })
+		];
+		const { blocking, notes } = publisher.problemsOf(rows, {
+			catalog: new Set(['guijarro', 'cause', 'reencause']),
+			photographed: new Set(['obra-14']),
+			folders: {}
+		});
+		expect(blocking).toEqual({
+			2: ['Fila 2 (guijarro): es una obra del catálogo y le falta la Técnica.'],
+			3: [
+				'Fila 3 (cause): es una obra del catálogo y le falta la Técnica.',
+				'Fila 3 (cause): es una obra del catálogo y le faltan las Medidas.'
+			]
+		});
+		expect(notes).toEqual([
+			'Fila 4 (obra-14): la técnica está en «Technique (inglés)» y falta en «Técnica». La web solo muestra la de «Técnica».'
+		]);
+	});
+
 	it('lets a work show with the photos it already has, and only notes a folder it cannot use', () => {
 		const rows = [
-			row(2, { code: 'guijarro', title: 'Guijarro' }),
+			row(2, { code: 'guijarro', title: 'Guijarro', ...sized }),
 			row(3, { code: 'obra-41', photos: FOLDER }),
 			row(4, { code: 'obra-42', onSite: false })
 		];
@@ -489,6 +525,85 @@ describe('a sheet left open since an earlier menu', () => {
 				'note Ahora se publica con el menú Web, «Actualizar la web».'
 			]);
 		}
+	});
+});
+
+describe('what the tab says after the deploy', () => {
+	const FAILED = { status: 'completed', conclusion: 'failure' };
+	const SAID = " Dice: obra-14: expected '' to be 'Madera tallada'";
+
+	/** The script with GitHub and the sheet stubbed, its settings, and what the tab was told. */
+	const deployOfCommit = (runs: object[], failureOf = () => SAID) => {
+		const settings = new Map([
+			['deploying', '2d0b418'],
+			['deployChecks', '0']
+		]);
+		const told: object[] = [];
+		const trigger = { timeBased: () => trigger, after: () => trigger, create: () => trigger };
+		const google = vm.createContext({
+			PropertiesService: {
+				getScriptProperties: () => ({
+					getProperty: (key: string) => settings.get(key) ?? null,
+					setProperty: (key: string, value: string) => settings.set(key, value),
+					deleteProperty: (key: string) => settings.delete(key)
+				})
+			},
+			ScriptApp: { getProjectTriggers: () => [], newTrigger: () => trigger },
+			console: { error: () => {} }
+		});
+		vm.runInContext(readFileSync(SCRIPT, 'utf8'), google, { filename: SCRIPT });
+		google.github = () => ({ workflow_runs: runs });
+		google.failureOf = failureOf;
+		google.show = (report: object) => told.push(report);
+		return { settings, told, run: (code: string): unknown => vm.runInContext(code, google) };
+	};
+
+	it('says the site does not show the sheet when the deploy of its last commit failed (24 Dec 2026)', () => {
+		const { run } = deployOfCommit([FAILED]);
+		expect(run('alreadyOnGitHub("2d0b418")')).toEqual({
+			phase: 'failed',
+			state: `No se publicó. La web sigue como estaba y Ale recibió un aviso de GitHub.${SAID}`
+		});
+	});
+
+	it('says nothing changed when that deploy published it, is under way, or never ran', () => {
+		for (const runs of [
+			[{ status: 'completed', conclusion: 'success' }],
+			[{ status: 'in_progress' }],
+			[]
+		]) {
+			const { run } = deployOfCommit(runs);
+			expect(run('alreadyOnGitHub("2d0b418")')).toEqual({
+				phase: 'unchanged',
+				state: 'Sin cambios: la web ya muestra lo que dice la hoja.'
+			});
+		}
+	});
+
+	it('tells the tab once the deploy ends, and only then stops checking', () => {
+		const done = deployOfCommit([{ status: 'completed', conclusion: 'success' }]);
+		done.run('checkDeploy()');
+		expect(done.told).toEqual([{ phase: 'done', state: 'Listo: ya está en la web.' }]);
+		expect(done.settings.has('deploying')).toBe(false);
+
+		const failed = deployOfCommit([FAILED]);
+		failed.run('checkDeploy()');
+		expect(failed.told).toEqual([
+			{
+				phase: 'failed',
+				state: `No se publicó. La web sigue como estaba y Ale recibió un aviso de GitHub.${SAID}`
+			}
+		]);
+		expect(failed.settings.has('deploying')).toBe(false);
+	});
+
+	it('checks again when GitHub cannot say why the deploy failed, instead of saying «Publicando» for good', () => {
+		const { run, told, settings } = deployOfCommit([FAILED], () => {
+			throw new Error('GitHub GET commits/2d0b418/check-runs: 502');
+		});
+		run('checkDeploy()');
+		expect(told).toEqual([]);
+		expect(settings.get('deploying')).toBe('2d0b418');
 	});
 });
 

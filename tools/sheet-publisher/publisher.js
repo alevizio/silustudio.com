@@ -65,7 +65,8 @@ const COLUMNS = {
 const TAGS = ['Disponible', 'Reservada', 'Vendida'];
 const TICKED = ['TRUE', 'VERDADERO', 'SÍ', 'SI'];
 const CODE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const UNTITLED = /^obra-\d+$/;
+/** The code of a work with no title yet: obra-07 or obra-112, never obra-7, as the site names it. */
+const UNTITLED = /^obra-(\d{2}|[1-9]\d{2,})$/;
 
 /** The cells of the tab "Publicar". */
 const CELLS = { how: 'B4', state: 'B5', when: 'B6', changed: 'B7', problems: 'B8' };
@@ -244,6 +245,20 @@ const problemsOf = (rows, { catalog, photographed, folders }) => {
 		}
 		if (row.status && !TAGS.includes(row.status)) {
 			stop(row, `${name}: «${row.status}» no es una de las etiquetas (${TAGS.join(', ')}).`);
+		}
+		// A work of the PDF catalog shows only with its technique and size: without one the site
+		// would drop it, and the deploy stops. The site takes a technique only from «Técnica», so
+		// one only in English shows nowhere (obra-14, 24 Dec 2026).
+		const inCatalog = row.onSite && catalog.has(row.code);
+		if (inCatalog && !row.medium) {
+			stop(row, `${name}: es una obra del catálogo y le falta la ${COLUMNS.medium}.`);
+		} else if (row.onSite && row.mediumEn && !row.medium) {
+			notes.push(
+				`${name}: la técnica está en «${COLUMNS.mediumEn}» y falta en «${COLUMNS.medium}». La web solo muestra la de «${COLUMNS.medium}».`
+			);
+		}
+		if (inCatalog && !row.dimensions) {
+			stop(row, `${name}: es una obra del catálogo y le faltan las ${COLUMNS.dimensions}.`);
 		}
 		// Only a row with a proper code has its folder read, so only it is told about its photos.
 		if (!CODE.test(row.code)) continue;
@@ -692,13 +707,7 @@ function publish() {
 			remember(settings, contents);
 			// The last publication may still be on its way: then that is what the tab says again.
 			if (settings.getProperty('deploying')) show({ phase: 'deploying', state: DEPLOYING });
-			else
-				show({
-					phase: 'unchanged',
-					state: 'Sin cambios: la web ya muestra lo que dice la hoja.',
-					changed: '',
-					problems
-				});
+			else show({ ...alreadyOnGitHub(head), changed: '', problems });
 			return;
 		}
 		const sha = commit(tree, commitMessage(change, photographed));
@@ -947,15 +956,13 @@ function checkDeploy() {
 			.after(3 * 60 * 1000)
 			.create();
 	try {
-		const run = github('GET', `actions/runs?head_sha=${sha}&event=push`).workflow_runs[0];
+		const run = deployOf(sha);
 		if (run?.status === 'completed') {
+			// The report asks GitHub too, so it comes first: if that fails, the next check tries again.
 			const report =
 				run.conclusion === 'success'
 					? { phase: 'done', state: 'Listo: ya está en la web.' }
-					: {
-							phase: 'failed',
-							state: `No se publicó. La web sigue como estaba y Ale recibió un aviso de GitHub.${failureOf(sha)}`
-						};
+					: notPublished(sha);
 			settings.deleteProperty('deploying');
 			show(report);
 			return;
@@ -969,6 +976,31 @@ function checkDeploy() {
 		phase: 'slow',
 		state: 'La web todavía no terminó de publicarse. Ale puede mirarlo en GitHub.'
 	});
+}
+
+/** The deploy of a commit on main, once GitHub has started it. */
+function deployOf(sha) {
+	return github('GET', `actions/runs?head_sha=${sha}&event=push`).workflow_runs[0];
+}
+
+/** What the tab says when the deploy of a commit ended without publishing it. */
+function notPublished(sha) {
+	return {
+		phase: 'failed',
+		state: `No se publicó. La web sigue como estaba y Ale recibió un aviso de GitHub.${failureOf(sha)}`
+	};
+}
+
+/**
+ * What the tab says when the sheet has nothing GitHub lacks. That is not always that the site
+ * shows it: on 24 Dec 2026 the deploy of the sheet's last commit failed, and the next click
+ * said «Sin cambios» while the site still showed the works from before.
+ */
+function alreadyOnGitHub(head) {
+	const run = deployOf(head);
+	return run?.status === 'completed' && run.conclusion !== 'success'
+		? notPublished(head)
+		: { phase: 'unchanged', state: 'Sin cambios: la web ya muestra lo que dice la hoja.' };
 }
 
 /** What the deploy said went wrong, from the errors it marked, if any. */
