@@ -263,7 +263,7 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"title": "",
 		"medium": "Metal galvanizado",
 		"mediumEn": "Galvanized metal",
-		"dimensions": "95 x 10 cm",
+		"dimensions": "95cm x 10cm",
 		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
@@ -302,9 +302,19 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 		"code": "obra-14",
 		"title": "",
 		"medium": "",
-		"mediumEn": "",
+		"mediumEn": "Madera tallada",
 		"dimensions": "",
 		"status": "",
+		"onSite": true,
+		"inPdf": true
+	},
+	{
+		"code": "obra-15",
+		"title": "Abanico de posibilidades",
+		"medium": "Metal Galvanizado",
+		"mediumEn": "Galvanized metal",
+		"dimensions": "120 x 60 x 12 cm",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
@@ -571,10 +581,10 @@ export const SHEET_ROWS: readonly SheetRow[] = [
 	{
 		"code": "obra-56",
 		"title": "",
-		"medium": "",
-		"mediumEn": "",
-		"dimensions": "",
-		"status": "",
+		"medium": "Madera tallada revestida en Madre Perla",
+		"mediumEn": "Carved wood inlaid with mother-of-pearl",
+		"dimensions": "120cm x 120cm x 12cm",
+		"status": "Disponible",
 		"onSite": true,
 		"inPdf": true
 	},
