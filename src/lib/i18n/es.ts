@@ -30,7 +30,8 @@ export const es = {
 	},
 	nav: {
 		label: 'Principal',
-		home: 'Silu, inicio',
+		logo: 'Silu, inicio',
+		home: 'Inicio',
 		skip: 'Saltar al contenido',
 		works: 'Obras',
 		studio: 'Estudio',

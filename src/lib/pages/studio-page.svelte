@@ -32,7 +32,8 @@
 <header
 	class="mx-auto max-w-page px-gutter pt-6 pb-12 motion-safe:animate-arrive md:pt-12 md:pb-16"
 >
-	<SectionHeading level={1} label={copy.label} title={copy.title} />
+	<!-- Only the title, like every page of the menu: the menu already says which page this is. -->
+	<SectionHeading level={1} title={copy.title} />
 </header>
 
 <div class="mx-auto max-w-page px-gutter arrive-after-1 motion-safe:animate-arrive">

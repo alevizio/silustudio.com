@@ -5,7 +5,7 @@
 		title: string;
 		/** Small caps line above the title. */
 		label?: string;
-		/** Heading level. Level 1 uses the display size. */
+		/** Heading level. Level 1 is a page's title, and uses its size. */
 		level?: 1 | 2;
 		/** Id on the heading, so a section can point at it with aria-labelledby. */
 		id?: string;
@@ -22,7 +22,10 @@
 	<svelte:element
 		this={`h${level}`}
 		{id}
-		class={cn('font-serif font-light text-balance', level === 1 ? 'text-display' : 'text-title')}
+		class={cn(
+			'font-serif font-light text-balance text-heading',
+			level === 1 ? 'text-page' : 'text-title'
+		)}
 	>
 		{title}
 	</svelte:element>

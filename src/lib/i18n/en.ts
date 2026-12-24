@@ -30,7 +30,8 @@ export const en: typeof es = {
 	},
 	nav: {
 		label: 'Main',
-		home: 'Silu, home',
+		logo: 'Silu, home',
+		home: 'Home',
 		skip: 'Skip to content',
 		works: 'Works',
 		studio: 'Studio',

@@ -15,7 +15,8 @@
 
 	let { lang, current, pathname, class: className }: Props = $props();
 
-	const NAV_PAGES = ['works', 'studio', 'visit'] as const satisfies readonly PageKey[];
+	/** «Inicio» leads the menu: not everyone thinks of the logo to go back (Lucila, 24 Dec 2026). */
+	const NAV_PAGES = ['home', 'works', 'studio', 'visit'] as const satisfies readonly PageKey[];
 
 	const copy = $derived(copyFor(lang).nav);
 </script>
@@ -26,12 +27,13 @@
 		className
 	)}
 >
-	<a href={pageHref(lang, 'home')} aria-label={copy.home} class="block">
+	<a href={pageHref(lang, 'home')} aria-label={copy.logo} class="block">
 		<enhanced:img src={logo} alt="" class="h-logo w-auto" />
 	</a>
 
 	<nav aria-label={copy.label} class="order-last w-full md:order-none md:ml-auto md:w-auto">
-		<ul class="flex items-center gap-8 md:gap-10">
+		<!-- On a phone the four links share the width, so they fit a 320 px screen. -->
+		<ul class="flex items-center justify-between gap-3 md:justify-start md:gap-10">
 			{#each NAV_PAGES as key (key)}
 				<li>
 					<a

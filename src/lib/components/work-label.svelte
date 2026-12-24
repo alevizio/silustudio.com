@@ -51,7 +51,9 @@
 			<WorkStatus status={work.status} {lang} />
 		{/if}
 		{#if work.title !== undefined}
-			<h1 lang="es" class="font-serif text-title font-light text-balance">{work.title}</h1>
+			<h1 lang="es" class="font-serif text-title font-light text-balance text-heading">
+				{work.title}
+			</h1>
 		{:else}
 			<h1 class={termClass}>{nameOf(work, lang)}</h1>
 			<p class="font-serif text-prose text-ink-soft">{copy.detail.pending}</p>

@@ -120,7 +120,7 @@
 	)}
 >
 	<div class="flex flex-col gap-4">
-		<h1 class="font-serif text-display font-light">{WORDS.title}</h1>
+		<h1 class="font-serif text-page font-light text-heading">{WORDS.title}</h1>
 		<p class="font-serif text-lead text-pretty text-ink-soft">{WORDS.lead}</p>
 	</div>
 

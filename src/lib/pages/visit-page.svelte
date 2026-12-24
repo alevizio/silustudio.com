@@ -26,7 +26,8 @@
 <header
 	class="mx-auto max-w-page px-gutter pt-6 pb-12 motion-safe:animate-arrive md:pt-12 md:pb-16"
 >
-	<SectionHeading level={1} label={copy.label} title={copy.pageTitle} />
+	<!-- Only the title: a «Visitar» above «Visitar la galería» said it twice (24 Dec 2026). -->
+	<SectionHeading level={1} title={copy.pageTitle} />
 </header>
 
 <!--
